@@ -69,7 +69,7 @@
           <div class="filters">
             <input class="control search" id="searchInput" type="search" placeholder="Search order, customer, phone or vehicle">
             <select class="control" id="cityFilter"><option value="">All cities</option></select>
-            <select class="control" id="sourceFilter"><option value="">All sources</option><option value="website">Website</option><option value="app">App</option></select>
+            <select class="control" id="sourceFilter"><option value="">All sources</option><option value="website">Website</option><option value="app">App</option><option value="ced">CED</option></select>
           </div>
         </div>
         <div class="list-head"><span><button class="sort-head" type="button" data-sort-key="order" data-label="Order / created" onclick="toggleTodaySort('order')"><span>Order / created</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4-4 4 4M8 2v12"/></svg></button></span><span>Customer</span><span>Vehicle / service</span><span><button class="sort-head active" type="button" data-sort-key="schedule" data-label="Schedule" data-direction="desc" aria-pressed="true" onclick="toggleTodaySort('schedule')"><span>Schedule</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4-4 4 4M8 2v12"/></svg></button></span><span>Mechanic</span><span>Status</span><span><button class="sort-head" type="button" data-sort-key="payment" data-label="Payment" onclick="toggleTodaySort('payment')"><span>Payment</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4-4 4 4M8 2v12"/></svg></button></span><span></span></div>
@@ -338,7 +338,8 @@
       const normalizedStatus = normalize(currentStatus);
       const closed = normalizedStatus.includes('complete') || normalizedStatus.includes('cancel') || normalizedStatus.includes('test');
       const employee = (localStorage.getItem('fixwheel_staff_role') || window.FIXWHEEL_CURRENT_ROLE) === 'employee';
-      const source = normalize(order.source).includes('app') ? 'App' : 'Website';
+      const sourceValue = normalize(order.source);
+      const source = sourceValue.includes('ced') ? 'CED' : (sourceValue.includes('app') ? 'App' : 'Website');
       const finalAmount = Number(order.Final_Amount || order.final_amount || order.finalAmount || order.price || 0);
       const currentPickup = ['yes','true'].includes(normalize(order.pickup_status || order.pickup)) ? 'Yes' : 'No';
       const canEdit = !employee || !normalizedStatus.includes('complete');
