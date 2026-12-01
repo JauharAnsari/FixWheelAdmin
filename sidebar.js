@@ -7,11 +7,28 @@ function renderSidebar(activeKey) {
     // 1. Render Sidebar if missing
     if (!document.querySelector('.sidebar')) {
       const role = localStorage.getItem('fixwheel_staff_role') || window.FIXWHEEL_CURRENT_ROLE || 'admin';
+      const isSupport = role === 'support' || new URLSearchParams(location.search).get('support') === '1';
       const isEmployee = (role === 'employee');
 
       let navGroupsHtml = '';
 
-      if (isEmployee) {
+      if (isSupport) {
+        navGroupsHtml = `
+          <div class="nav-group">
+            <div class="nav-group-title">Customer Support</div>
+            <a href="customer_support.html?support=1" class="nav-item ${activeKey === 'support_overview' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Support Overview</a>
+          </div>
+          <div class="nav-group">
+            <div class="nav-group-title">Orders</div>
+            <a href="today_orders.html?support=1" class="nav-item ${activeKey === 'today_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>Today Orders</a>
+            <a href="index.html?support=1" class="nav-item ${activeKey === 'all_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M8 13h8M8 17h8"></path></svg>All Orders</a>
+            <a href="cancelled_orders.html?support=1" class="nav-item ${activeKey === 'cancelled_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6M15 9l-6 6"></path></svg>Cancellation Orders</a>
+          </div>
+          <div class="nav-group">
+            <div class="nav-group-title">Contact Records</div>
+            <a href="support_records.html?support=1" class="nav-item ${activeKey === 'support_records' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"></path><path d="M8 9h8M8 13h8M8 17h5"></path></svg>CED Records</a>
+          </div>`;
+      } else if (isEmployee) {
         navGroupsHtml = `
           <!-- Orders Group -->
           <div class="nav-group">
@@ -128,6 +145,10 @@ function renderSidebar(activeKey) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
               Customer Queries
             </a>
+            <a href="support_records.html" class="nav-item ${activeKey === 'support_records' ? 'active' : ''}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"></path><path d="M8 9h8M8 13h8M8 17h5"></path></svg>
+              CED Records
+            </a>
             <a href="disputes.html?v=2027" class="nav-item ${activeKey === 'disputes' ? 'active' : ''}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
               Disputes
@@ -198,7 +219,7 @@ function renderSidebar(activeKey) {
             <img src="fixwheel_icon.png" alt="FixWheel Logo" class="sidebar-logo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23ef4444\' width=\'32\' height=\'32\'><rect x=\'4\' y=\'4\' width=\'16\' height=\'16\' rx=\'4\' fill=\'%23ef4444\'/><path d=\'M9 17v-8h3a2.5 2.5 0 0 1 0 5h-3v3H9z\' fill=\'white\'/></svg>'">
             <div class="sidebar-brand-text">
               <span class="sidebar-title">FixWheel</span>
-              <span class="sidebar-subtitle">${isEmployee ? 'Operation Dashboard' : 'Admin Panel'}</span>
+              <span class="sidebar-subtitle">${isSupport ? 'Support Workspace' : isEmployee ? 'Operation Dashboard' : 'Admin Panel'}</span>
             </div>
           </div>
 
@@ -257,7 +278,17 @@ function renderSidebar(activeKey) {
 
     // 3. Inject Global Search Trigger into Topbar if present
     const topbarRight = document.querySelector('.topbar-right');
-    if (topbarRight && !document.querySelector('.global-search-trigger')) {
+    const isSupportMode = (window.FIXWHEEL_CURRENT_ROLE === 'support') || new URLSearchParams(location.search).get('support') === '1';
+    if (isSupportMode) {
+      document.body.classList.add('support-mode');
+      document.title = document.title.replace('Admin Dashboard', 'Customer Support');
+      const csvButton = document.getElementById('download-csv');
+      if (csvButton) { csvButton.hidden = true; csvButton.style.setProperty('display', 'none', 'important'); }
+      document.querySelectorAll('footer, .footer').forEach(node => {
+        node.innerHTML = node.innerHTML.replace('Admin Panel', 'Customer Support Workspace');
+      });
+    }
+    if (topbarRight && !isSupportMode && !document.querySelector('.global-search-trigger')) {
       const searchBtn = document.createElement('button');
       searchBtn.className = 'global-search-trigger';
       searchBtn.onclick = window.openGlobalSearchModal;
@@ -270,7 +301,7 @@ function renderSidebar(activeKey) {
     }
 
     // 4. Inject Command Palette Modal if missing
-    injectCommandPaletteModal();
+    if (!isSupportMode) injectCommandPaletteModal();
   };
 
   if (document.body) {

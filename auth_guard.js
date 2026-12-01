@@ -45,7 +45,9 @@
   // On Login page: if already logged in, redirect to appropriate start page
   if (currentPath === 'login.html') {
     if (isAuth) {
-      if (role === 'employee') {
+      if (role === 'support') {
+        window.location.replace('customer_support.html');
+      } else if (role === 'employee') {
         window.location.replace('index.html');
       } else {
         window.location.replace('home.html');
@@ -58,6 +60,20 @@
   if (!isAuth) {
     window.location.replace('login.html');
     return;
+  }
+
+  if (role === 'support') {
+    const supportPages = ['customer_support.html', 'index.html', 'today_orders.html', 'cancelled_orders.html', 'support_records.html'];
+    if (!supportPages.includes(currentPath)) {
+      window.location.replace('customer_support.html');
+      return;
+    }
+    if (currentPath !== 'customer_support.html' && new URLSearchParams(location.search).get('support') !== '1') {
+      const url = new URL(location.href);
+      url.searchParams.set('support', '1');
+      window.location.replace(url.href);
+      return;
+    }
   }
 
   // Role Restriction: Employee is restricted to orders and partner operations pages.

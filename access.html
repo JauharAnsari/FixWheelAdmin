@@ -24,6 +24,8 @@
     async function updateMember(id,changes,control){control.disabled=true;const{error}=await client.from('staff_profiles').update(changes).eq('id',id);control.disabled=false;if(error){alert(error.message);await loadMembers()}}
     async function sendReset(email,button){button.disabled=true;const{error}=await client.auth.resetPasswordForEmail(email,{redirectTo:new URL('access.html?recovery=1',location.href).href});button.disabled=false;button.textContent=error?'Try again':'Reset sent';if(error)alert(error.message)}
     document.getElementById('passwordForm').addEventListener('submit',async event=>{event.preventDefault();const state=document.getElementById('passwordState');const password=document.getElementById('newPassword').value;const confirm=document.getElementById('confirmPassword').value;if(password!==confirm){state.className='state bad';state.textContent='Passwords do not match.';return}state.className='state';state.textContent='Changing password…';const{error}=await client.auth.updateUser({password});state.className=`state ${error?'bad':'good'}`;state.textContent=error?error.message:'Password changed.';if(!error)event.target.reset()});
+    const loadMembersWithSupportRole=loadMembers;
+    loadMembers=async function(){await loadMembersWithSupportRole();const{data}=await client.from('staff_profiles').select('id,role');(data||[]).forEach(member=>{const select=document.querySelector(`.member[data-id="${member.id}"] select[aria-label^="Role for"]`);if(!select)return;if(!select.querySelector('option[value="support"]'))select.add(new Option('Customer support dashboard','support'));select.value=member.role})};
     document.addEventListener('DOMContentLoaded',()=>{renderSidebar('access');loadMembers()});
   </script>
 </body></html>

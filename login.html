@@ -702,7 +702,7 @@
         localStorage.setItem('fixwheel_staff_role', profile.role);
         localStorage.setItem('fixwheel_staff_user', JSON.stringify(profile));
 
-        const targetPage = profile.role === 'employee' ? 'index.html' : 'home.html';
+        const targetPage = profile.role === 'support' ? 'customer_support.html' : profile.role === 'employee' ? 'index.html' : 'home.html';
 
         setTimeout(() => {
           loginCard.classList.add('success-exit');
