@@ -21,7 +21,9 @@ function renderSidebar(activeKey) {
           <div class="nav-group">
             <div class="nav-group-title">Orders</div>
             <a href="today_orders.html?support=1" class="nav-item ${activeKey === 'today_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path></svg>Today Orders</a>
-            <a href="index.html?support=1" class="nav-item ${activeKey === 'all_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M8 13h8M8 17h8"></path></svg>All Orders</a>
+            <a href="index.html?support=1" class="nav-item ${activeKey === 'order_status' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M8 13h8M8 17h8"></path></svg>Order Status</a>
+            <a href="index.html?support=1&view=total" class="nav-item ${activeKey === 'total_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>Total Orders</a>
+            <a href="index.html?support=1&view=outside" class="nav-item ${activeKey === 'outside_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M2 12h20"></path></svg>Outside Orders</a>
             <a href="cancelled_orders.html?support=1" class="nav-item ${activeKey === 'cancelled_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6M15 9l-6 6"></path></svg>Cancellation Orders</a>
           </div>
           <div class="nav-group">
@@ -37,10 +39,12 @@ function renderSidebar(activeKey) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path><path d="M8 14h3M8 17h6"></path></svg>
               Today Orders
             </a>
-            <a href="index.html?v=2027" class="nav-item ${activeKey === 'all_orders' ? 'active' : ''}">
+            <a href="index.html?v=2051" class="nav-item ${activeKey === 'order_status' ? 'active' : ''}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-              All Orders
+              Order Status
             </a>
+            <a href="index.html?view=total&v=2051" class="nav-item ${activeKey === 'total_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>Total Orders</a>
+            <a href="index.html?view=outside&v=2051" class="nav-item ${activeKey === 'outside_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M2 12h20"></path></svg>Outside Orders</a>
             <a href="cancelled_orders.html?v=2031" class="nav-item ${activeKey === 'cancelled_orders' ? 'active' : ''}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"></circle><path d="m9 9 6 6M15 9l-6 6"></path></svg>
               Cancelled Orders
@@ -82,10 +86,12 @@ function renderSidebar(activeKey) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 10h18"></path><path d="M8 14h3M8 17h6"></path></svg>
               Today Orders
             </a>
-            <a href="index.html?v=2027" class="nav-item ${activeKey === 'all_orders' ? 'active' : ''}">
+            <a href="index.html?v=2051" class="nav-item ${activeKey === 'order_status' ? 'active' : ''}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-              All Orders
+              Order Status
             </a>
+            <a href="index.html?view=total&v=2051" class="nav-item ${activeKey === 'total_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>Total Orders</a>
+            <a href="index.html?view=outside&v=2051" class="nav-item ${activeKey === 'outside_orders' ? 'active' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v20M2 12h20"></path></svg>Outside Orders</a>
             <a href="partner_payouts.html?v=2032" class="nav-item ${activeKey === 'settlements' || activeKey === 'payouts' ? 'active' : ''}">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h16v16H4z"></path><path d="M8 9h8M8 13h5M15 16h1"></path></svg>
               Settlements

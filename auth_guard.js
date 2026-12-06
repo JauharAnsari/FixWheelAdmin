@@ -31,9 +31,10 @@
     localStorage.removeItem('fixwheel_admin_logged_in');
     sessionStorage.removeItem('fixwheel_admin_session_v2');
     localStorage.removeItem('fixwheel_admin_session_v2');
+    const wasSupport = getStaffRole() === 'support' || ['customer_support.html', 'support_records.html'].includes(getCleanPath());
     localStorage.removeItem('fixwheel_staff_role');
     localStorage.removeItem('fixwheel_staff_user');
-    window.location.replace('login.html');
+    window.location.replace(wasSupport ? 'login.html?portal=support' : 'login.html');
   };
 
   const currentPath = getCleanPath();
@@ -44,6 +45,7 @@
 
   // On Login page: if already logged in, redirect to appropriate start page
   if (currentPath === 'login.html') {
+    if (new URLSearchParams(location.search).get('preview') === '1') return;
     if (isAuth) {
       if (role === 'support') {
         window.location.replace('customer_support.html');
@@ -58,7 +60,8 @@
 
   // On Dashboard pages: if unauthenticated, redirect to login.html
   if (!isAuth) {
-    window.location.replace('login.html');
+    const supportEntry = ['customer_support.html', 'support_records.html'].includes(currentPath) || new URLSearchParams(location.search).get('support') === '1';
+    window.location.replace(supportEntry ? 'login.html?portal=support' : 'login.html');
     return;
   }
 

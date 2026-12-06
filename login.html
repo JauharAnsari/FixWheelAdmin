@@ -485,7 +485,7 @@
           <img src="fixwheel_icon.png" alt="FixWheel Logo" class="brand-logo" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 24 24\' fill=\'%23ef4444\' width=\'56\' height=\'56\'><rect x=\'4\' y=\'4\' width=\'16\' height=\'16\' rx=\'4\' fill=\'%23ef4444\'/><path d=\'M9 17v-8h3a2.5 2.5 0 0 1 0 5h-3v3H9z\' fill=\'white\'/></svg>'">
         </div>
         <h1 class="brand-title">FixWheel</h1>
-        <p class="brand-subtitle">Admin Dashboard Portal</p>
+        <p class="brand-subtitle" id="portal-subtitle">Admin Dashboard Portal</p>
       </div>
 
       <!-- Error Message Container -->
@@ -508,7 +508,7 @@
               type="text" 
               id="username" 
               class="form-input" 
-              placeholder="Enter admin User ID" 
+              placeholder="Enter User ID or email"
               required 
               autocomplete="username"
               spellcheck="false"
@@ -573,7 +573,7 @@
         </button>
       </form>
 
-      <div class="login-footer">
+      <div class="login-footer" id="login-footer">
         FixWheel Admin Panel — Secure Access Only
       </div>
     </div>
@@ -581,6 +581,15 @@
 
   <script>
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const loginParams = new URLSearchParams(location.search);
+    const isSupportPortal = loginParams.get('portal') === 'support';
+    const isPortalPreview = loginParams.get('preview') === '1';
+    if (isSupportPortal) {
+      document.title = 'FixWheel — Customer Support Login';
+      document.getElementById('portal-subtitle').textContent = 'Customer Support Executive Portal';
+      document.getElementById('username').placeholder = 'Enter support User ID or email';
+      document.getElementById('login-footer').textContent = 'FixWheel Customer Support — Secure Access Only';
+    }
 
     // Theme switching logic
     const themeToggleBtn = document.getElementById('theme-toggle');
@@ -689,6 +698,11 @@
           throw new Error('Account inactive or profile not found. Access denied.');
         }
 
+        if (isSupportPortal && !['support', 'admin'].includes(String(profile.role || '').toLowerCase())) {
+          await supabaseClient.auth.signOut();
+          throw new Error('Customer Support access is required for this account. Ask an admin to update Access.');
+        }
+
         // Auth & Role Success
         btnText.textContent = 'Authorized';
         submitBtn.style.background = 'var(--green)';
@@ -702,7 +716,7 @@
         localStorage.setItem('fixwheel_staff_role', profile.role);
         localStorage.setItem('fixwheel_staff_user', JSON.stringify(profile));
 
-        const targetPage = profile.role === 'support' ? 'customer_support.html' : profile.role === 'employee' ? 'index.html' : 'home.html';
+        const targetPage = isSupportPortal ? 'customer_support.html' : profile.role === 'support' ? 'customer_support.html' : profile.role === 'employee' ? 'index.html' : 'home.html';
 
         setTimeout(() => {
           loginCard.classList.add('success-exit');
@@ -731,9 +745,13 @@
              localStorage.getItem('fixwheel_admin_session_v2') === 'true';
     }
 
-    if (isFixWheelAuthenticated()) {
+    if (isFixWheelAuthenticated() && !isPortalPreview) {
       const currentRole = localStorage.getItem('fixwheel_staff_role');
-      if (currentRole === 'employee') {
+      if (isSupportPortal && ['support', 'admin'].includes(currentRole)) {
+        window.location.replace('customer_support.html');
+      } else if (currentRole === 'support') {
+        window.location.replace('customer_support.html');
+      } else if (currentRole === 'employee') {
         window.location.replace('index.html');
       } else {
         window.location.replace('home.html');

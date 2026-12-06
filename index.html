@@ -1638,7 +1638,7 @@
     <!-- ─── Topbar ─── -->
     <header class="topbar">
       <div class="topbar-brand">
-        <span class="desktop-title">All Orders Management</span>
+        <span class="desktop-title" id="orders-page-title">Order Status</span>
         <span class="mobile-title">Orders</span>
         <em>/ Production Queue</em>
       </div>
@@ -1682,7 +1682,7 @@
           Completed Orders
           <span class="tab-count" id="completed-tab-count">0</span>
         </button>
-        <button class="tab-trigger" onclick="switchTab('outside')">
+        <button class="tab-trigger sectional-tab" onclick="switchTab('outside')">
           <span class="fw-badge fw-badge-warning" style="padding: 2px 8px; font-size:10px;">Outside</span>
           Outside Orders
           <span class="tab-count" id="outside-tab-count">0</span>
@@ -1692,7 +1692,7 @@
           Test Orders
           <span class="tab-count" id="test-order-tab-count">0</span>
         </button>
-        <button class="tab-trigger" onclick="switchTab('total')">
+        <button class="tab-trigger sectional-tab" onclick="switchTab('total')">
           <span class="fw-badge fw-badge-neutral" style="padding: 2px 8px; font-size:10px;">∑ All</span>
           Total Orders
           <span class="tab-count" id="total-tab-count">0</span>
@@ -2267,7 +2267,7 @@
       <div class="section-header">
         <div class="section-title">
           <span class="section-tag" style="background: var(--surface-3); color: var(--text-1);">∑ All</span>
-          <h2>Total Orders</h2>
+          <h2 id="total-section-title">Total Orders</h2>
         </div>
         <div class="filter-bar">
           <input type="text" id="total-search" class="filter-input" placeholder="Search ID, Name, Phone, Vehicle..."
@@ -2501,6 +2501,40 @@
     });
 
     // CSV Download logic
+    const orderPageView = new URLSearchParams(window.location.search).get('view') || 'status';
+
+    function isDuplicateOrder(order) {
+      const duplicateText = [
+        order?.order_status,
+        order?.status,
+        order?.cancellation_reason,
+        order?.cancel_reason,
+        order?.reason
+      ].filter(Boolean).join(' ').toLowerCase();
+      return /\bduplicate\b|\bdublicate\b/.test(duplicateText);
+    }
+
+    function configureOrderPageView() {
+      const title = document.getElementById('orders-page-title');
+      const tabs = document.querySelector('.tabs-container');
+      const totalTitle = document.getElementById('total-section-title');
+      const labels = { status: 'Order Status', total: 'Total Orders', outside: 'Outside Orders' };
+      if (title) title.textContent = labels[orderPageView] || labels.status;
+      document.title = `${labels[orderPageView] || labels.status} | FixWheel Admin`;
+
+      if (orderPageView === 'status') {
+        document.querySelectorAll('.sectional-tab').forEach(tab => tab.hidden = true);
+        switchTab('pending');
+      } else {
+        if (tabs) tabs.hidden = true;
+        if (orderPageView === 'outside') switchTab('outside');
+        else {
+          if (totalTitle) totalTitle.textContent = 'Total Orders';
+          switchTab('total');
+        }
+      }
+    }
+
     document.getElementById('download-csv').addEventListener('click', () => {
       if (!window.allBookings || window.allBookings.length === 0) {
         alert('No data to download');
@@ -2509,7 +2543,7 @@
       
       let csvContent = "\uFEFFOrder ID,Date,Finished On,Customer Name,Phone,Vehicle,Service,Source,City,Address,Slot,Mechanic,Order Status,Amount,Final Amount,Remark,Issues\r\n";
       
-      window.allBookings.forEach(order => {
+      window.allBookings.filter(order => !isDuplicateOrder(order)).forEach(order => {
         const orderId = `"${(order.bookingRef || order.id || '').toString().replace(/"/g, '""')}"`;
         const dateStr = order.createdAt ? (order.createdAt.endsWith('Z') || order.createdAt.includes('+') ? order.createdAt : order.createdAt + 'Z') : null;
         const date = `"${dateStr ? new Date(dateStr).toLocaleString('en-IN').replace(/"/g, '""') : ''}"`;
@@ -2746,8 +2780,80 @@
         const service = order.package_name || 'Service request';
         const location = [order.custom_city || order.city, order.state].filter(Boolean).join(', ') || 'Outside service area';
         const date = order.preferred_date || order.created_at;
-        return `<tr><td><div class="order-id">#${escapeOrderText(ref)}</div><div class="date">${getOrderDisplayDate(order.created_at,true)}</div></td><td><div class="customer-name">${escapeOrderText(order.customer_name||'Unknown customer')}</div><div class="customer-city">${escapeOrderText(order.phone||'No phone')}</div></td><td><div class="vehicle-name">${escapeOrderText(vehicle)}</div><div class="service-type">${escapeOrderText(service)}</div></td><td><div class="schedule-date">${getOrderDisplayDate(date)}</div><div class="schedule-slot">${escapeOrderText(order.preferred_slot||'Anytime')}</div></td><td><div class="customer-name">${escapeOrderText(location)}</div><div class="customer-city">${escapeOrderText(order.address||'Address not recorded')}</div></td><td><span class="compact-status pending">${escapeOrderText(order.status||'Requested')}</span></td><td><div class="price">₹${Number(order.estimated_price||0).toLocaleString('en-IN')}</div></td><td></td></tr>`;
+        const mechanic = getMechanicDisplay(order.assigned_mechanic, order.mechanic_id);
+        return `<tr><td><div class="order-id">#${escapeOrderText(ref)}</div><div class="date">${getOrderDisplayDate(order.created_at,true)}</div></td><td><div class="customer-name">${escapeOrderText(order.customer_name||'Unknown customer')}</div><div class="customer-city">${escapeOrderText(order.phone||'No phone')}</div></td><td><div class="vehicle-name">${escapeOrderText(vehicle)}</div><div class="service-type">${escapeOrderText(service)}</div></td><td><div class="schedule-date">${getOrderDisplayDate(date)}</div><div class="schedule-slot">${escapeOrderText(order.preferred_slot||'Anytime')}</div></td><td><div class="customer-name">${escapeOrderText(location)}</div><div class="customer-city">${escapeOrderText(mechanic.secondary || order.address || 'Address not recorded')}</div></td><td><span class="compact-status ${getCompactStatusClass(order.status)}">${escapeOrderText(order.status||'Requested')}</span></td><td><div class="price">₹${Number(order.estimated_price||0).toLocaleString('en-IN')}</div></td><td><button type="button" class="order-open-button" onclick="openOutsideOrderDetails('${escapeOrderText(order.id)}',this)" aria-label="Open outside order ${escapeOrderText(ref)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"></path></svg></button></td></tr>`;
       }).join('') : '<tr class="empty-row"><td colspan="8" style="text-align:center;padding:36px;color:var(--text-3);font-family:var(--mono);">No outside orders found.</td></tr>';
+    }
+
+    function getMechanicDisplay(name, mechanicId) {
+      const cleanName = String(name || '').trim();
+      const match = (window.activeMechanics || []).find(item => String(item.id) === String(mechanicId || '') || [item.garageName, item.ownerName].some(value => String(value || '').trim() === cleanName));
+      if (!cleanName && !match) return { primary: 'Unassigned', secondary: 'Assignment' };
+      return {
+        primary: cleanName || match?.garageName || match?.ownerName || 'Assigned mechanic',
+        secondary: [match?.phone, match?.city].filter(Boolean).join(' · ') || 'Contact details not recorded'
+      };
+    }
+
+    function openOutsideOrderDetails(id, trigger) {
+      const order = (window.outsideOrders || []).find(item => String(item.id) === String(id));
+      if (!order) return alert('Outside order not found. Refresh and try again.');
+      orderDrawerReturnFocus = trigger || document.activeElement;
+      const options = ['<option value="">Unassigned</option>', ...(window.activeMechanics || []).map(item => { const name=item.garageName||item.ownerName||'Unknown'; return `<option value="${escapeOrderText(name)}" data-id="${escapeOrderText(item.id)}" ${order.assigned_mechanic===name?'selected':''}>${escapeOrderText(name)} · ${escapeOrderText(item.phone||'No phone')} · ${escapeOrderText(item.city||'City not recorded')}</option>`; })].join('');
+      const warrantyDays = Number(order.warranty_days) === 30 ? 30 : 15;
+      const finished = order.finished_at ? new Date(order.finished_at) : null;
+      const daysLeft = finished && !isNaN(finished.getTime()) ? warrantyDays - Math.max(0, Math.floor((Date.now() - finished.getTime()) / 86400000)) : warrantyDays;
+      const completed = String(order.status || '').toLowerCase().includes('complete');
+      const finalAmount = Number(order.final_amount ?? order.estimated_price ?? 0);
+      document.getElementById('order-drawer-title').textContent = '#' + (order.order_ref || String(order.id).slice(0,8));
+      document.getElementById('order-drawer-position').textContent = 'Outside';
+      document.getElementById('order-drawer-body').innerHTML = `
+        <div class="order-drawer-summary"><span class="compact-status ${getCompactStatusClass(order.status)}">${escapeOrderText(order.status||'Requested')}</span><span class="source-pill app">${escapeOrderText(order.source||'App')}</span><span class="compact-status">Outside service area</span></div>
+        <section class="order-detail-section"><h3>Customer &amp; service</h3><div class="order-detail-grid">
+          <div class="order-detail-field"><label for="outside-customer">Customer name</label><input id="outside-customer" class="fw-select" value="${escapeOrderText(order.customer_name||'')}"></div>
+          <div class="order-detail-field"><label for="outside-phone">Phone number</label><input id="outside-phone" class="fw-select" value="${escapeOrderText(order.phone||'')}"></div>
+          <div class="order-detail-field"><label for="outside-city">Outside city</label><input id="outside-city" class="fw-select" value="${escapeOrderText(order.custom_city||order.city||'')}"></div>
+          <div class="order-detail-field"><label for="outside-state">State</label><input id="outside-state" class="fw-select" value="${escapeOrderText(order.state||'')}"></div>
+          <div class="order-detail-field full"><label for="outside-address">Full address</label><textarea id="outside-address" class="remark-input">${escapeOrderText(order.address||'')}</textarea></div>
+          <div class="order-detail-field"><label for="outside-bike">Vehicle</label><input id="outside-bike" class="fw-select" value="${escapeOrderText(order.bike_model||'')}"></div>
+          <div class="order-detail-field"><label for="outside-cc">CC / type</label><input id="outside-cc" class="fw-select" value="${escapeOrderText(order.cc||order.bike_type||'')}"></div>
+          <div class="order-detail-field"><label for="outside-package">Service</label><input id="outside-package" class="fw-select" value="${escapeOrderText(order.package_name||'')}"></div>
+          <div class="order-detail-field full"><label for="outside-issue">Issues</label><textarea id="outside-issue" class="remark-input">${escapeOrderText(order.issue_description||'')}</textarea></div>
+        </div></section>
+        <section class="order-detail-section"><h3>Schedule &amp; assignment</h3><div class="order-detail-grid">
+          <div class="order-detail-field"><label for="outside-date">Service date</label><input id="outside-date" class="fw-select" type="date" value="${escapeOrderText(String(order.preferred_date||'').slice(0,10))}"></div>
+          <div class="order-detail-field"><label for="outside-slot">Time slot</label><input id="outside-slot" class="fw-select" value="${escapeOrderText(order.preferred_slot||'')}"></div>
+          <div class="order-detail-field"><label>Order created</label><div class="order-detail-value">${getOrderDisplayDate(order.created_at,true)}</div></div>
+          <div class="order-detail-field full"><label for="outside-mechanic">Assigned mechanic</label><select id="outside-mechanic" class="fw-select">${options}</select><div class="order-detail-muted">${escapeOrderText(getMechanicDisplay(order.assigned_mechanic,order.mechanic_id).secondary)}</div></div>
+        </div></section>
+        <section class="order-detail-section"><h3>Status &amp; payment</h3><div class="order-detail-grid">
+          <div class="order-detail-field full"><label for="outside-status">Order status</label><select id="outside-status" class="fw-select">${['Requested','Pending','In Progress - Mechanic on the way','Customer Not Response','Service Started','Completed','Cancelled'].map(value=>`<option ${String(order.status)===value?'selected':''}>${value}</option>`).join('')}</select></div>
+          <div class="order-detail-field"><label for="outside-pickup">Pickup</label><select id="outside-pickup" class="fw-select"><option value="No" ${order.pickup_status!=='Yes'?'selected':''}>No</option><option value="Yes" ${order.pickup_status==='Yes'?'selected':''}>Yes</option></select></div>
+          <div class="order-detail-field"><label>Finished on</label><div class="order-detail-value">${getOrderDisplayDate(order.finished_at,true)}</div></div>
+          <div class="order-detail-field"><label>Quoted amount</label><div class="order-detail-value">₹${Number(order.estimated_price||0).toLocaleString('en-IN')}</div></div>
+          <div class="order-detail-field"><label for="outside-final">Final amount</label><input id="outside-final" class="fw-select" type="number" min="0" value="${finalAmount}"></div>
+          <div class="order-detail-field"><label for="outside-receiver">Payment received by</label><select id="outside-receiver" class="fw-select"><option value="Pending" ${!order.payment_received_by||order.payment_received_by==='Pending'?'selected':''}>Pending</option><option value="FixWheel" ${order.payment_received_by==='FixWheel'?'selected':''}>FixWheel</option><option value="Mechanic" ${order.payment_received_by==='Mechanic'?'selected':''}>Mechanic</option></select></div>
+          <div class="order-detail-field"><label for="outside-settlement">Settlement</label><select id="outside-settlement" class="fw-select"><option value="Pending" ${order.settlement!=='Done'?'selected':''}>Pending</option><option value="Done" ${order.settlement==='Done'?'selected':''}>Done</option></select></div>
+          <div class="order-detail-field"><label for="outside-warranty">Warranty period</label><select id="outside-warranty" class="fw-select"><option value="15" ${warrantyDays===15?'selected':''}>15 days</option><option value="30" ${warrantyDays===30?'selected':''}>30 days</option></select><div class="order-detail-muted" style="margin-top:5px;color:${completed?(daysLeft>0?'#4ade80':'#f87171'):'var(--text-3)'}">${completed?(daysLeft>0?`${daysLeft} days left`:'Expired'):'Starts when completed'}</div></div>
+        </div></section>
+        <section class="order-detail-section"><h3>Notes &amp; audit</h3><div class="order-detail-grid">
+          <div class="order-detail-field full"><label for="outside-notes">Remark</label><textarea id="outside-notes" class="remark-input" placeholder="Record the action taken">${escapeOrderText(order.remarks||order.operational_notes||'')}</textarea></div>
+          <div class="order-detail-field"><label>Updated by</label><div class="order-detail-value">${escapeOrderText(order.updated_by||'Not recorded')}</div></div>
+          <div class="order-detail-field"><label>Source</label><div class="order-detail-value">${escapeOrderText(order.source||'App')}</div></div>
+        </div><div class="drawer-actions" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn-action" onclick="saveOutsideOrder('${escapeOrderText(order.id)}')">Save all changes</button></div></section>`;
+      const shell=document.getElementById('order-details-shell');shell.classList.add('open');shell.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+    }
+
+    async function saveOutsideOrder(id) {
+      if (!await requireOrderUpdateSession()) return;
+      const select=document.getElementById('outside-mechanic'),selected=select.options[select.selectedIndex];
+      const status=document.getElementById('outside-status').value;
+      const warrantyDays=Number(document.getElementById('outside-warranty').value);
+      if(![15,30].includes(warrantyDays))return alert('Warranty can only be 15 or 30 days.');
+      const payload={customer_name:document.getElementById('outside-customer').value.trim()||null,phone:document.getElementById('outside-phone').value.trim()||null,custom_city:document.getElementById('outside-city').value.trim()||null,state:document.getElementById('outside-state').value.trim()||null,address:document.getElementById('outside-address').value.trim()||null,bike_model:document.getElementById('outside-bike').value.trim()||null,cc:document.getElementById('outside-cc').value.trim()||null,package_name:document.getElementById('outside-package').value.trim()||null,issue_description:document.getElementById('outside-issue').value.trim()||null,preferred_date:document.getElementById('outside-date').value||null,preferred_slot:document.getElementById('outside-slot').value.trim()||null,status,assigned_mechanic:select.value||null,mechanic_id:selected?.dataset.id||null,partner_source:select.value?'Assigned from dashboard':null,pickup_status:document.getElementById('outside-pickup').value,final_amount:Number(document.getElementById('outside-final').value)||0,payment_received_by:document.getElementById('outside-receiver').value,settlement:document.getElementById('outside-settlement').value,warranty_days:warrantyDays,finished_at:status.toLowerCase().includes('complete')?(document.getElementById('outside-status').dataset.finishedAt||new Date().toISOString()):null,remarks:document.getElementById('outside-notes').value.trim()||null,operational_notes:document.getElementById('outside-notes').value.trim()||null,updated_by:getCurrentUpdatedBy(),updated_at:new Date().toISOString()};
+      const {error}=await supabaseClient.from('Outside_Order').update(payload).eq('id',id).select();
+      if(error)return showOrderUpdateError(error,'Unable to update this outside order.');
+      const order=(window.outsideOrders||[]).find(item=>String(item.id)===String(id));if(order)Object.assign(order,payload);closeOrderDetails();fetchBookings();
     }
     let orderTableSort = { key: 'schedule', direction: 'desc' };
 
@@ -3055,6 +3161,7 @@
         const isExplicitTestFlag = order.is_test_order === true || order.is_test_order === 'true';
         const isTestOrderStatus = statusStr.includes('test order') || statusStr.includes('sandbox');
         const isTestOrder = isExplicitTestFlag || isTestOrderStatus;
+        const isDuplicate = isDuplicateOrder(order);
 
         const rawSrc = (order.source || 'website').toLowerCase().trim();
         const orderSource = rawSrc.includes('ced') ? 'ced' : (rawSrc.includes('app') ? 'app' : 'website');
@@ -3082,6 +3189,9 @@
           }
           return; // Exclude explicit test orders from production totals & KPIs
         }
+
+        // Duplicate bookings are quarantined like test orders: hidden from all production queues and totals.
+        if (isDuplicate) return;
 
         // Calculate accurate completion date ISO ('YYYY-MM-DD')
         const rawFinished = order.finished_at || order.order_finished_date || (order.bookingRef ? localStorage.getItem('fixwheel_finished_' + order.bookingRef) : null) || (order.id ? localStorage.getItem('fixwheel_finished_' + order.id) : null) || order.createdAt;
@@ -3557,7 +3667,7 @@
       const currentStatus = getEffectiveOrderStatus(order);
       const outerStatus = getOuterStatusLabel(currentStatus);
       const finalAmount = Number(order.Final_Amount) || Number(order.price) || 0;
-      const mechanic = order['Assign Mechanic'] || order.mechanic || 'Unassigned';
+      const mechanic = getMechanicDisplay(order['Assign Mechanic'] || order.mechanic, order.mechanic_id);
       const serviceDate = getEffectiveServiceDate(order);
       const createdDate = getOrderDisplayDate(order.createdAt);
       const serviceDateDisplay = getOrderDisplayDate(serviceDate);
@@ -3588,8 +3698,8 @@
             <span class="compact-secondary" title="${escapeOrderText(serviceSlot)}">${escapeOrderText(serviceSlot)}${rescheduled ? ' · Rescheduled' : ''}</span>
           </td>
           <td class="order-cell-mechanic">
-            <span class="compact-primary" title="${escapeOrderText(mechanic)}">${escapeOrderText(mechanic)}</span>
-            <span class="compact-secondary">${escapeOrderText(order.partner_source || 'Assignment')}</span>
+            <span class="compact-primary" title="${escapeOrderText(mechanic.primary)}">${escapeOrderText(mechanic.primary)}</span>
+            <span class="compact-secondary" title="${escapeOrderText(mechanic.secondary)}">${escapeOrderText(mechanic.secondary)}</span>
           </td>
           <td class="order-cell-status"><span class="compact-status ${getCompactStatusClass(currentStatus)}" title="Open More to view the full status">${escapeOrderText(outerStatus)}</span></td>
           <td class="order-cell-payment">
@@ -4100,6 +4210,7 @@
       const isRescheduled = !!originalSchedule;
       const isLegacyReschedule = !isRescheduled && hasActiveLegacyReschedule(order, storedReschedule);
       const mechanic = order['Assign Mechanic'] || order.mechanic || 'Unassigned';
+      const mechanicDetails = getMechanicDisplay(order['Assign Mechanic'] || order.mechanic, order.mechanic_id);
       const sourceValue = String(order.source || 'website').toLowerCase();
       const source = sourceValue.includes('ced') ? 'CED' : (sourceValue.includes('app') ? 'App' : 'Website');
       const service = order.package || order.servicePackage || order.service || 'Service';
@@ -4115,15 +4226,14 @@
         ? 'Historical settlement record'
         : (isOrderSettled(order) ? 'Both payments settled' : 'Payment UUID required');
 
-      let warrantyHtml = '<span class="order-detail-muted">Not applicable</span>';
+      const warrantyDays = Number(order.warranty_days) === 30 ? 30 : 15;
+      let warrantyHtml = `<select class="fw-select" ${dataAttrs} onchange="handleDrawerWarrantyChange(this)" aria-label="Warranty period"><option value="15" ${warrantyDays===15?'selected':''}>15 days</option><option value="30" ${warrantyDays===30?'selected':''}>30 days</option></select><div class="order-detail-muted" style="margin-top:5px;">Starts when the order is completed</div>`;
       if (isCompletedOrder) {
         const warrantyStart = finishedRaw || order.bookingDate || order.createdAt;
         const parsed = warrantyStart ? new Date(String(warrantyStart).endsWith('Z') || String(warrantyStart).includes('+') ? warrantyStart : warrantyStart + 'Z') : null;
         const elapsedDays = parsed && !isNaN(parsed.getTime()) ? Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 86400000)) : 15;
-        const daysLeft = 15 - elapsedDays;
-        warrantyHtml = daysLeft > 0
-          ? `<span class="order-detail-value" style="color:#4ade80;">${daysLeft} day${daysLeft === 1 ? '' : 's'} left</span>`
-          : '<span class="order-detail-value" style="color:#f87171;">Expired</span>';
+        const daysLeft = warrantyDays - elapsedDays;
+        warrantyHtml = `<select class="fw-select" ${dataAttrs} onchange="handleDrawerWarrantyChange(this)" aria-label="Warranty period"><option value="15" ${warrantyDays===15?'selected':''}>15 days</option><option value="30" ${warrantyDays===30?'selected':''}>30 days</option></select><div class="order-detail-muted" style="margin-top:5px;color:${daysLeft>0?'#4ade80':'#f87171'};">${daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : 'Expired'}</div>`;
       }
 
       let statusOptionsHtml = '';
@@ -4134,7 +4244,7 @@
       let mechanicOptionsHtml = `<option value="" ${!order['Assign Mechanic'] ? 'selected' : ''}>Unassigned</option>`;
       mechanicOptionsHtml += (window.activeMechanics || []).map(item => {
         const name = item.garageName || item.ownerName || 'Unknown';
-        return `<option value="${escapeOrderText(name)}" ${order['Assign Mechanic'] === name ? 'selected' : ''}>${escapeOrderText(name)}</option>`;
+        return `<option value="${escapeOrderText(name)}" ${order['Assign Mechanic'] === name ? 'selected' : ''}>${escapeOrderText(name)} · ${escapeOrderText(item.phone || 'No phone')} · ${escapeOrderText(item.city || 'City not recorded')}</option>`;
       }).join('');
       if (order['Assign Mechanic'] && !(window.activeMechanics || []).some(item => (item.garageName || item.ownerName || 'Unknown') === order['Assign Mechanic'])) {
         mechanicOptionsHtml += `<option value="${escapeOrderText(order['Assign Mechanic'])}" selected>${escapeOrderText(order['Assign Mechanic'])}</option>`;
@@ -4182,7 +4292,7 @@
             <div class="order-detail-field"><label>Service date</label><div class="order-detail-value">${serviceDate}</div><div class="order-detail-muted">${escapeOrderText(order.preferredSlot || 'Anytime')}</div></div>
             <div class="order-detail-field"><label>Order created</label><div class="order-detail-value">${getOrderDisplayDate(order.createdAt, true)}</div></div>
             <div class="order-detail-field full"><label>Schedule actions</label><div class="drawer-actions">${!isClosedOrder ? `<button type="button" class="btn-reschedule" ${dataAttrs} onclick="handleDrawerReschedule(this)">${isRescheduled || isLegacyReschedule ? 'Change date' : 'Reschedule'}</button>` : ''}${!isClosedOrder && (isRescheduled || isLegacyReschedule) ? `<button type="button" class="btn-unschedule" ${dataAttrs} onclick="handleDrawerUndoReschedule(this)" ${isLegacyReschedule ? 'disabled title="Original schedule was not recorded for this older reschedule"' : ''}>${isLegacyReschedule ? 'Undo unavailable' : 'Undo reschedule'}</button>` : ''}</div></div>
-            <div class="order-detail-field full"><label for="drawer-mechanic-select">Assigned mechanic</label><select id="drawer-mechanic-select" class="fw-select" ${dataAttrs} onchange="handleDrawerMechanicChange(this)">${mechanicOptionsHtml}</select><div class="order-detail-muted" style="margin-top:4px;">${escapeOrderText(order.partner_source || 'Assignment source not recorded')}</div></div>
+            <div class="order-detail-field full"><label for="drawer-mechanic-select">Assigned mechanic</label><select id="drawer-mechanic-select" class="fw-select" ${dataAttrs} onchange="handleDrawerMechanicChange(this)">${mechanicOptionsHtml}</select><div class="order-detail-muted" style="margin-top:4px;">${escapeOrderText(mechanicDetails.secondary)} · ${escapeOrderText(order.partner_source || 'Assignment source not recorded')}</div></div>
           </div>
         </section>
 
@@ -4205,7 +4315,7 @@
           <div class="order-detail-grid">
             <div class="order-detail-field full"><label for="drawer-remark-input">Remark</label><textarea id="drawer-remark-input" class="remark-input" placeholder="Add remark...">${escapeOrderText(order.Remarks || '')}</textarea><div class="drawer-actions" style="justify-content:flex-end; margin-top:5px;"><button type="button" class="btn-action" ${dataAttrs} onclick="handleDrawerRemarkSave(this)">Save remark</button></div></div>
             <div class="order-detail-field"><label>Updated by</label><div class="order-detail-value">${escapeOrderText(order.updated_by || 'Not recorded')}</div></div>
-            <div class="order-detail-field"><label>Assigned mechanic</label><div class="order-detail-value">${escapeOrderText(mechanic)}</div></div>
+            <div class="order-detail-field"><label>Assigned mechanic</label><div class="order-detail-value">${escapeOrderText(mechanicDetails.primary)}</div><div class="order-detail-muted">${escapeOrderText(mechanicDetails.secondary)}</div></div>
             <div class="order-detail-field full"><label>Source &amp; location</label><div class="order-detail-muted">${source} · ${escapeOrderText(order.city || 'City not specified')} · ${escapeOrderText(order.address || 'Address not provided')}</div></div>
           </div>
         </section>
@@ -4370,9 +4480,21 @@
       fetchBookings();
     }
 
+    async function handleDrawerWarrantyChange(select) {
+      const days = Number(select.value);
+      if (![15, 30].includes(days)) return alert('Warranty can only be 15 or 30 days.');
+      if (!await requireOrderUpdateSession()) return;
+      const id = decodeURIComponent(select.dataset.orderId || '');
+      const column = select.dataset.orderColumn || 'id';
+      const { error } = await supabaseClient.from('Booking').update({ warranty_days: days, updated_by: getCurrentUpdatedBy() }).eq(column, id).select();
+      if (error) return showOrderUpdateError(error, 'Unable to update the warranty.');
+      const order = findOrderForDrawer(id, column); if (order) order.warranty_days = days;
+      fetchBookings();
+    }
+
         function getCurrentUpdatedBy() {
       const role = localStorage.getItem('fixwheel_staff_role') || window.FIXWHEEL_CURRENT_ROLE || 'admin';
-      return role === 'employee' ? 'Operator' : 'Admin';
+      return role === 'employee' ? 'Operator' : (role === 'support' ? 'Customer Support' : 'Admin');
     }
 
     let currentRescheduleContext = null;
@@ -5046,7 +5168,11 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      renderSidebar('all_orders');
+      const activeKey = orderPageView === 'total' ? 'total_orders'
+        : orderPageView === 'outside' ? 'outside_orders'
+        : 'order_status';
+      renderSidebar(activeKey);
+      configureOrderPageView();
     });
 
     document.addEventListener('keydown', event => {

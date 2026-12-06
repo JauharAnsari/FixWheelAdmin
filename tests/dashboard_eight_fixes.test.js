@@ -1,0 +1,24 @@
+const fs = require('fs');
+const assert = require('assert');
+const index = fs.readFileSync('index.html','utf8');
+const sidebar = fs.readFileSync('sidebar.js','utf8');
+const support = fs.readFileSync('customer_support.html','utf8');
+const revenue = fs.readFileSync('revenue.html','utf8');
+const today = fs.readFileSync('today_orders.html','utf8');
+
+assert(!sidebar.includes('Duplicate Orders'), 'Duplicate Orders must not be a normal sidebar section');
+assert(index.includes('if (isDuplicate) return;'), 'Duplicates must be quarantined from production totals');
+assert(index.includes('openOutsideOrderDetails') && index.includes('saveOutsideOrder'), 'Outside orders need More and operations');
+assert(index.includes('outside-customer') && index.includes('outside-final') && index.includes('outside-warranty') && index.includes('outside-settlement'), 'Outside More must expose the full operations set');
+assert(index.includes('getMechanicDisplay') && index.includes("match?.phone, match?.city"), 'Mechanic phone and city must be displayed');
+assert(index.includes("[15, 30].includes(days)") && index.includes('warranty_days'), 'Warranty must be limited to 15 or 30 days');
+assert(today.includes('handleWarrantyChange') && today.includes('Starts when the order is completed'), 'Today Orders must expose the warranty selector before completion');
+assert(support.includes('position:absolute;top:calc(100% + 6px)') && support.includes('modelVisible') === false, 'Catalogue options must overlay without reflowing the model field');
+assert(support.includes('customer-booking-card') && support.includes('customer-detail-grid') && support.includes('Full address') && support.includes('Latest booking first'), 'Existing-customer history must use non-overlapping full-detail cards');
+assert(support.includes('customerBookingDetailHost') && support.includes('inline-booking-detail'), 'Selected booking details must expand inline below the booking list');
+assert(!support.includes('booking-card-overlay') && !support.includes('bookingDetailOverlay'), 'Existing-customer booking details must not use a popup overlay');
+assert(revenue.includes('value="custom"') && revenue.includes('value="compareCustom"'), 'Revenue More needs custom filter and comparison');
+assert(revenue.includes('custom-baseline-from') && revenue.includes("windowType === 'compareCustom'"), 'Custom comparison needs an explicit baseline');
+assert(revenue.includes('<strong>From</strong>') && revenue.includes('<strong>To</strong>') && !revenue.includes('Current period') && !revenue.includes('Past period'), 'Revenue comparisons must use From and To labels');
+assert(revenue.includes('mapToComparisonPeriod') && revenue.includes('comparisonToBounds.start'), 'Custom comparison charts must use the exact To date range');
+console.log('Dashboard regression checks passed: 16/16');

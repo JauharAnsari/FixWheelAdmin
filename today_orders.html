@@ -124,6 +124,7 @@
       return new Intl.DateTimeFormat('en-IN',{timeZone:IST,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(date);
     };
     const isTest = order => normalize(`${order.order_status || ''} ${order.status || ''} ${order.customerName || ''} ${order.source || ''}`).includes('test');
+    const isDuplicateOrder = order => /\bduplicate\b|\bdublicate\b/.test(normalize(`${order.order_status || ''} ${order.status || ''} ${order.cancellation_reason || ''} ${order.cancel_reason || ''}`));
     const hasMechanic = order => {
       const mechanic = normalize(order['Assign Mechanic'] || order.mechanic || order.partner_name);
       return Boolean(mechanic && !['unassigned','not assigned','pending'].includes(mechanic));
@@ -346,7 +347,8 @@
       const originalSchedule = order.reschedule_original && typeof order.reschedule_original === 'object' ? order.reschedule_original : null;
       const finishedRaw = order.finished_at || order.order_finished_date;
       const start = finishedRaw ? new Date(finishedRaw) : null;
-      const daysLeft = start && !Number.isNaN(start.getTime()) ? 15 - Math.max(0,Math.floor((Date.now()-start.getTime())/86400000)) : 0;
+      const warrantyDays = Number(order.warranty_days) === 30 ? 30 : 15;
+      const daysLeft = start && !Number.isNaN(start.getTime()) ? warrantyDays - Math.max(0,Math.floor((Date.now()-start.getTime())/86400000)) : warrantyDays;
       const statusControlValue = window.getStatusControlValue(currentStatus);
       const statusHtml = (!statusOptions.includes(statusControlValue) ? `<option selected value="${escapeHtml(statusControlValue)}">${escapeHtml(statusControlValue)}</option>` : '') + statusOptions.map(item => `<option value="${escapeHtml(item)}" ${item===statusControlValue?'selected':''}>${escapeHtml(window.getStatusControlLabel(item))}</option>`).join('');
       let mechanicHtml = `<option value="" ${!mechanic?'selected':''}>Unassigned</option>` + activeMechanics.map(item => { const name=item.garageName||item.ownerName||'Unknown'; return `<option value="${escapeHtml(name)}" ${name===mechanic?'selected':''}>${escapeHtml(name)}</option>`; }).join('');
@@ -389,7 +391,7 @@
           <div class="detail-field"><label>Final amount</label><div class="detail-value">₹${finalAmount.toLocaleString('en-IN')} <button class="drawer-button" type="button" onclick="handleFinalAmountEdit()" aria-label="Edit final amount">Edit</button></div></div>
           <div class="detail-field"><label>Payment received by</label><div class="detail-value">${escapeHtml(paymentReceiver(order,currentStatus))}</div></div>
           <div class="detail-field"><label for="today-settlement">Settlement</label><select class="drawer-control" id="today-settlement" onchange="handleSettlementChange(this)"><option value="Pending" ${!isSettled(order)?'selected':''}>Pending</option><option value="Done" ${isSettled(order)?'selected':''}>Mark Settled</option></select><div class="detail-muted">${isSettled(order)?'Both payments settled':hasPaymentUuid(order)?'Payment UUID recorded':'Payment UUID required'}</div></div>
-          <div class="detail-field"><label>Warranty</label><div class="detail-value" style="color:${daysLeft>0?'var(--green)':'#f87171'}">${normalizedStatus.includes('complete')?(daysLeft>0?`${daysLeft} day${daysLeft===1?'':'s'} left`:'Expired'):'Not applicable'}</div></div>
+          <div class="detail-field"><label for="today-warranty">Warranty period</label><select class="drawer-control" id="today-warranty" onchange="handleWarrantyChange(this)"><option value="15" ${warrantyDays===15?'selected':''}>15 days</option><option value="30" ${warrantyDays===30?'selected':''}>30 days</option></select><div class="detail-muted" style="color:${normalizedStatus.includes('complete')?(daysLeft>0?'var(--green)':'#f87171'):'var(--text-3)'}">${normalizedStatus.includes('complete')?(daysLeft>0?`${daysLeft} day${daysLeft===1?'':'s'} left`:'Expired'):'Starts when the order is completed'}</div></div>
         </div><div class="inline-state" id="operationsState" role="status" aria-live="polite"></div></section>
         <section class="detail-section"><h3>Notes &amp; audit</h3><div class="detail-grid">
           <div class="detail-field full"><label for="today-remarks">Remark</label><textarea class="drawer-control" id="today-remarks" placeholder="Add remark…" onchange="handleRemarkChange(this)">${escapeHtml(order.Remarks||'')}</textarea><div class="inline-state" id="remarkState" role="status" aria-live="polite"></div></div>
@@ -547,6 +549,12 @@
       await saveOrderStatus(control,selectedStatus);
     }
     async function handlePickupChange(control) { await updateOrder({pickup:control.value,pickup_status:control.value},control,'operationsState'); }
+    async function handleWarrantyChange(control) {
+      const days=Number(control.value);
+      if(![15,30].includes(days)){alert('Warranty can only be 15 or 30 days.');return;}
+      const saved=await updateOrder({warranty_days:days},control,'operationsState');
+      if(saved)renderDrawer(currentOrder());
+    }
     async function handleRemarkChange(control) { await updateOrder({Remarks:control.value.trim()||null},control,'remarkState'); }
     function render() {
       const term = normalize(document.getElementById('searchInput').value);
@@ -554,7 +562,7 @@
       const source = normalize(document.getElementById('sourceFilter').value);
       const receivedToday = todayOrders.filter(order => dateKey(order.createdAt || order.created_at) === todayKey());
       const outsideToday = receivedToday.filter(order => order._outside === true);
-      const productionToday = receivedToday.filter(order => order._outside !== true);
+      const productionToday = receivedToday.filter(order => order._outside !== true && !isDuplicateOrder(order));
       const buckets = {total:productionToday,pending:[],progress:[],completed:[],cancelled:[],outside:outsideToday};
       productionToday.forEach(order => {
         const state = orderState(order);
@@ -635,7 +643,7 @@
         todayOrders = todayOrders.concat(outsideNormalized);
         populateCities();
         render();
-        const receivedTodayCount = todayOrders.filter(order => dateKey(order.createdAt || order.created_at) === todayKey()).length;
+        const receivedTodayCount = todayOrders.filter(order => dateKey(order.createdAt || order.created_at) === todayKey() && !isDuplicateOrder(order)).length;
         document.getElementById('syncState').textContent = `${receivedTodayCount} orders received today`;
       } catch (error) {
         document.getElementById('syncState').textContent = 'Data unavailable';

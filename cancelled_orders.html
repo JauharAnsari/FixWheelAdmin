@@ -125,6 +125,7 @@
       return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
     }
     function normalize(value) { return String(value || '').trim().toLowerCase(); }
+    function isDuplicateOrder(order) { return /\bduplicate\b|\bdublicate\b/.test(normalize(`${order.order_status || ''} ${order.status || ''} ${order.cancellation_reason || ''} ${order.cancel_reason || ''}`)); }
     function isCancelled(order) { return normalize(`${order.order_status || ''} ${order.status || ''}`).includes('cancel'); }
     function isProduction(order) { return !normalize(`${order.order_status || ''} ${order.status || ''} ${order.customerName || ''}`).includes('test') && !normalize(order.source).includes('sandbox'); }
     function createdDate(order) {
@@ -387,7 +388,7 @@
     async function loadData() {
       try {
         const bookings = await fetchAllBookings();
-        allProductionOrders = bookings.filter(order => isProduction(order));
+        allProductionOrders = bookings.filter(order => isProduction(order) && !isDuplicateOrder(order));
         cancelledOrders = allProductionOrders.filter(order => isCancelled(order));
         $('syncState').textContent = `${allProductionOrders.length.toLocaleString('en-IN')} PRODUCTION ORDERS · ${new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}`;
         setPreset('month');

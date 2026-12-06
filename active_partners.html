@@ -474,8 +474,8 @@
     }
 
     table {
-      width: 1900px !important;
-      min-width: 1900px !important;
+      width: 2120px !important;
+      min-width: 2120px !important;
       table-layout: fixed !important;
       border-collapse: collapse;
     }
@@ -512,13 +512,14 @@
     thead th:nth-child(3)  { width: 150px; } /* Owner Name */
     thead th:nth-child(4)  { width: 140px; } /* Phone */
     thead th:nth-child(5)  { width: 110px; } /* Vehicle Type */
-    thead th:nth-child(6)  { width: 220px; } /* Address */
-    thead th:nth-child(7)  { width: 110px; } /* City */
-    thead th:nth-child(8)  { width: 260px; } /* Status dropdown */
-    thead th:nth-child(9)  { width: 90px; }  /* License */
-    thead th:nth-child(10) { width: 90px; }  /* Garage */
-    thead th:nth-child(11) { width: 190px; } /* Remark */
-    thead th:nth-child(12) { width: 110px; } /* Action */
+    thead th:nth-child(6)  { width: 190px; } /* Services */
+    thead th:nth-child(7)  { width: 220px; } /* Address */
+    thead th:nth-child(8)  { width: 110px; } /* City */
+    thead th:nth-child(9)  { width: 280px; } /* Status dropdown */
+    thead th:nth-child(10) { width: 100px; } /* License */
+    thead th:nth-child(11) { width: 100px; } /* Garage */
+    thead th:nth-child(12) { width: 190px; } /* Remark */
+    thead th:nth-child(13) { width: 110px; } /* Action */
 
     thead th:first-child { padding-left: 16px; }
 
@@ -541,7 +542,14 @@
       padding: 16px 20px;
       font-size: 13.5px;
       vertical-align: middle;
+      min-width: 0;
+      overflow: hidden;
     }
+
+    tbody td:nth-child(9) .status-dropdown { width: 100%; min-width: 0; }
+    tbody td:nth-child(10) .btn-action,
+    tbody td:nth-child(11) .btn-action { width: 100%; justify-content: center; }
+    tbody td:nth-child(12) textarea { width: 100% !important; box-sizing: border-box; }
 
     tbody td:first-child { padding-left: 24px; }
 
