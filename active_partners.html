@@ -24,6 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="theme.css?v=2027">
   <link rel="stylesheet" href="sidebar.css?v=2027">
+  <link rel="stylesheet" href="partner_workspace.css?v=2038">
   <script src="auth_guard.js?v=2026"></script>
   <script src="sidebar.js?v=2027"></script>
   <script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAEQRGnTAghj_yh4h9VVGHCDH7IdRZOvDE"></script>
@@ -51,8 +52,8 @@
       --text-2:    #a1a1aa;
       --text-3:    #71717a;
       --topbar-bg: rgba(10, 10, 10, 0.85);
-      --mono:      'DM Mono', monospace;
-      --sans:      'Syne', sans-serif;
+      --mono:      'Lato', sans-serif;
+      --sans:      'Lato', sans-serif;
     }
 
     [data-theme="light"] {
@@ -998,27 +999,23 @@
       <div class="section-header">
         <div class="section-title">
           <span class="fw-badge fw-badge-success" style="padding: 3px 8px; font-size:10px;">● Active</span>
-          <h2>Active Mechanics & Garages</h2>
+          <div><h2>Find a mechanic near the order</h2><p style="margin-top:5px;color:var(--text-3);font-size:12px;">Choose a service city, then search the customer’s sector, locality or address.</p></div>
         </div>
-        <div style="display:flex; gap: 10px; align-items:center; flex-wrap: wrap;">
-          <input type="text" id="partner-city-search" placeholder="Search City..." oninput="if(window.allPartners) renderDashboard(window.allPartners)" style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1); padding: 6px 12px; border-radius: 6px; font-family: var(--mono); font-size: 12px; outline: none; min-width: 150px;">
-          <input type="text" id="partner-search" placeholder="Search Garage or Owner Name..." oninput="if(window.allPartners) renderDashboard(window.allPartners)" style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1); padding: 6px 12px; border-radius: 6px; font-family: var(--mono); font-size: 12px; outline: none; min-width: 220px;">
+        <div class="partner-locator">
+          <select id="partner-city-search" class="partner-filter" aria-label="Filter partners by city" onchange="if(window.allPartners) renderDashboard(window.allPartners)"><option value="">All cities</option></select>
+          <input type="search" id="partner-search" placeholder="Search sector, locality, address or partner" aria-label="Search partner locality or name" oninput="if(window.allPartners) renderDashboard(window.allPartners)">
           <span class="count-badge" id="partner-header-count">0 partners</span>
         </div>
       </div>
+      <div class="partner-coverage" id="partner-coverage" aria-label="Partner coverage by city"></div>
 
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Partner Ref</th>
-              <th>Garage Name</th>
-              <th>Owner Name</th>
-              <th>Phone</th>
-              <th>Vehicle Type</th>
-              <th>Services</th>
-              <th>Address</th>
-              <th>City</th>
+              <th>Partner</th>
+              <th>Contact</th>
+              <th>Services & location</th>
               <th>Status</th>
               <th>License</th>
               <th>Garage</th>
@@ -1045,6 +1042,7 @@
   <script>
     // Initialize Supabase
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    window.partnerDb = supabaseClient;
 
     // Live clock
     const clock = document.getElementById('clock');
@@ -1096,6 +1094,14 @@
       }
 
       window.allPartners = partners;
+      const citySelect = document.getElementById('partner-city-search');
+      const selectedCity = citySelect?.value || '';
+      if (citySelect) {
+        const activePartners = partners.filter(item => (item.partner_status || item.status) === 'Active - Working with FixWheel');
+        const cities = [...new Set(activePartners.map(item => window.canonicalPartnerCity(item.city)).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+        citySelect.innerHTML = '<option value="">All cities</option>' + cities.map(city => `<option value="${city.replace(/"/g,'&quot;')}">${city}</option>`).join('');
+        citySelect.value = selectedCity;
+      }
       renderDashboard(partners);
     }
 
@@ -1111,7 +1117,9 @@
       let activeCount = 0;
       let duplicateCount = 0;
       let visibleCount = 0;
+      const visiblePartners = [];
 
+      const cityCounts = new Map();
       partners.forEach(p => {
         const statusValue = p.partner_status || p.status || 'Pending- OnBoarding';
         const isActive = statusValue === 'Active - Working with FixWheel';
@@ -1120,28 +1128,45 @@
         if (isDuplicate) duplicateCount++;
         else totalCount++;
 
-        const matchSearch = searchTerm === '' || 
-           (p.garageName || '').toLowerCase().includes(searchTerm) || 
-           (p.ownerName || '').toLowerCase().includes(searchTerm) ||
-           (p.partnerRef || '').toLowerCase().includes(searchTerm);
+        const canonicalCity = window.canonicalPartnerCity(p.city);
+        if (isActive) cityCounts.set(canonicalCity, (cityCounts.get(canonicalCity) || 0) + 1);
+        const searchHaystack = [p.garageName,p.ownerName,p.partnerRef,p.phone,p.address,p.city,p.servicesOffered].flat().join(' ').toLowerCase();
+        const matchSearch = searchTerm === '' || searchHaystack.includes(searchTerm);
            
-        const matchCity = citySearchTerm === '' ||
-           (p.city || '').toLowerCase().includes(citySearchTerm);
+        const matchCity = citySearchTerm === '' || canonicalCity.toLowerCase() === citySearchTerm;
         
         let matchStatus = isActive;
 
         if (matchSearch && matchCity && matchStatus) {
-          partnerTable.innerHTML += createPartnerRow(p);
+          visiblePartners.push(p);
           visibleCount++;
         }
       });
+
+      visiblePartners.sort((a,b) => {
+        const cityCompare = window.canonicalPartnerCity(a.city).localeCompare(window.canonicalPartnerCity(b.city));
+        if (cityCompare) return cityCompare;
+        return String(a.garageName || a.ownerName || '').localeCompare(String(b.garageName || b.ownerName || ''));
+      });
+      partnerTable.innerHTML = visiblePartners.length
+        ? visiblePartners.map(createPartnerRow).join('')
+        : '<tr><td colspan="8"><div class="partner-state">No active mechanics match this city and locality. Clear the area search or choose another city.</div></td></tr>';
 
       // Update Stats
       document.getElementById('stat-total-count').textContent = totalCount;
       document.getElementById('stat-active-count').textContent = activeCount;
       const duplicateCountEl = document.getElementById('stat-duplicate-count');
       if (duplicateCountEl) duplicateCountEl.textContent = duplicateCount;
-      document.getElementById('partner-header-count').textContent = `${visibleCount} visible`;
+      const selectedCity = document.getElementById('partner-city-search')?.value;
+      document.getElementById('partner-header-count').textContent = selectedCity ? `${visibleCount} in ${selectedCity}` : `${visibleCount} active mechanics`;
+      const coverage = document.getElementById('partner-coverage');
+      if (coverage) coverage.innerHTML = [...cityCounts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([city,count]) => `<button type="button" class="partner-city-chip ${city.toLowerCase()===citySearchTerm?'active':''}" data-city="${city.replace(/"/g,'&quot;')}" onclick="selectPartnerCity(this.dataset.city)">${city} · ${count}</button>`).join('');
+    }
+
+    function selectPartnerCity(city) {
+      const select = document.getElementById('partner-city-search');
+      select.value = select.value === city ? '' : city;
+      renderDashboard(window.allPartners || []);
     }
 
     function escapeForOnclick(str) {
@@ -1160,14 +1185,9 @@
 
       return `
         <tr>
-          <td><span class="order-id">${p.partnerRef || 'N/A'}</span></td>
-          <td><div class="customer-name">${p.garageName || 'Unknown'}</div></td>
-          <td><div class="customer-phone" style="font-size: 13px; color: var(--text-1); font-family: var(--sans);">${p.ownerName || 'Unknown'}</div></td>
-          <td><span class="price">${p.phone || 'N/A'}</span></td>
-          <td><span class="service-pill">${p.vehicleType || 'N/A'}</span></td>
-          <td><div class="location-text" style="font-weight: normal; font-size: 12px; color: var(--text-2); max-width: 150px;">${Array.isArray(p.servicesOffered) ? p.servicesOffered.join(', ') : (p.servicesOffered || 'N/A')}</div></td>
-          <td><div class="location-text">${p.address || 'N/A'}</div></td>
-          <td><div class="customer-phone" style="font-size: 13px; color: var(--text-1); font-family: var(--sans);">${p.city || 'N/A'}</div></td>
+          <td><button class="partner-name-button" type="button" onclick="openPartnerHistory('${p.id}')">${p.garageName || 'Unknown'}<span class="partner-subline">${p.partnerRef || 'No reference'} · ${p.ownerName || 'Owner not recorded'}</span></button></td>
+          <td><span class="price">${p.phone || 'N/A'}</span><span class="partner-subline">${p.vehicleType || 'Vehicle type not recorded'}</span></td>
+          <td><div class="location-text" style="font-weight:normal;font-size:12px;color:var(--text-2);max-width:300px;">${Array.isArray(p.servicesOffered) ? p.servicesOffered.join(', ') : (p.servicesOffered || 'Services not recorded')}<span class="partner-subline">${window.canonicalPartnerCity(p.city)} · ${p.address || 'Address not recorded'}</span></div></td>
           <td>
             <select class="status-dropdown badge ${statusClass}" onchange="updatePartnerStatus('${p.id}', this.value)" style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1); padding: 4px 8px; border-radius: 4px; font-family: var(--mono); font-size: 11px; outline: none; cursor: pointer;">
               <option value="Pending- OnBoarding" ${currentStatus === 'Pending- OnBoarding' ? 'selected' : ''}>Pending- OnBoarding</option>
@@ -1517,6 +1537,7 @@
     </div>
   </div>
 
+  <script src="partner_workspace.js?v=2038"></script>
   <!-- Google Maps JS is loaded in the head -->
   </div>
   <script>

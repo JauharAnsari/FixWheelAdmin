@@ -1,0 +1,98 @@
+(function () {
+  const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[char]));
+  const normalize = value => String(value || '').trim().toLowerCase();
+  const formatMoney = value => `₹${Number(value || 0).toLocaleString('en-IN')}`;
+  const partnerName = partner => String(partner?.garageName || partner?.ownerName || partner?.partnerRef || 'Partner').trim();
+  const partnerStatus = partner => String(partner?.partner_status || partner?.status || 'Pending- OnBoarding').trim();
+
+  function canonicalPartnerCity(value) {
+    const city = normalize(value).replace(/[,.]/g, ' ').replace(/\s+/g, ' ');
+    if (/bangalore|bengaluru/.test(city)) return 'Bengaluru';
+    if (/greater noida|grater noida/.test(city)) return 'Greater Noida';
+    if (/\bnoida\b/.test(city)) return 'Noida';
+    if (/gurgaon|gurugram|gurgoan/.test(city)) return 'Gurugram';
+    if (/ghaziabad/.test(city)) return 'Ghaziabad';
+    if (/faridabad/.test(city)) return 'Faridabad';
+    if (/dwarka|burari|ram fal chowk|\bdelhi\b|new delhi/.test(city)) return 'Delhi';
+    if (/pune/.test(city)) return 'Pune';
+    return String(value || 'Other').trim().replace(/\b\w/g, char => char.toUpperCase());
+  }
+
+  function ensureDrawer() {
+    if (document.getElementById('partnerHistoryDrawer')) return;
+    document.body.insertAdjacentHTML('beforeend', `<div class="partner-drawer-shell" id="partnerHistoryDrawer" aria-hidden="true"><div class="partner-drawer-backdrop" data-close-partner></div><aside class="partner-drawer" role="dialog" aria-modal="true" aria-labelledby="partnerDrawerTitle"><header class="partner-drawer-head"><div><h2 class="partner-drawer-title" id="partnerDrawerTitle">Partner details</h2><p class="partner-drawer-meta" id="partnerDrawerMeta"></p></div><button class="partner-drawer-close" type="button" data-close-partner aria-label="Close partner details">×</button></header><div class="partner-drawer-body" id="partnerDrawerBody"></div></aside></div>`);
+    document.getElementById('partnerHistoryDrawer').addEventListener('click', event => {
+      if (event.target.closest('[data-close-partner]')) closePartnerHistory();
+    });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape') closePartnerHistory(); });
+  }
+
+  function closePartnerHistory() {
+    const shell = document.getElementById('partnerHistoryDrawer');
+    if (!shell) return;
+    shell.classList.remove('open');
+    shell.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  function matchesPartner(order, partner) {
+    const ids = [order.mechanic_id, order.partner_id, order.partnerRef].map(normalize).filter(Boolean);
+    if (ids.includes(normalize(partner.id)) || ids.includes(normalize(partner.partnerRef))) return true;
+    const assigned = normalize(order['Assign Mechanic'] || order.mechanic || order.partner_name);
+    return [partner.garageName, partner.ownerName, partner.partnerRef].map(normalize).filter(Boolean).includes(assigned);
+  }
+
+  function bookingDate(order) {
+    const raw = order.bookingDate || order.createdAt || order.created_at;
+    const parsed = raw ? new Date(raw) : null;
+    return parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
+  }
+
+  function paymentLabel(order) {
+    return order.payment_received_by || (order.razorpay_payment_id ? 'FixWheel' : 'Pending');
+  }
+
+  function settlementLabel(order) {
+    if (order.partner_payment_settled && order.fixwheel_payment_settled) return 'Fully settled';
+    if (order.partner_payment_settled) return 'Partner settled';
+    if (order.fixwheel_payment_settled) return 'FixWheel settled';
+    return order.settlement || order.payment_settled || 'Pending';
+  }
+
+  async function openPartnerHistory(partnerId) {
+    ensureDrawer();
+    const partner = (window.allPartners || []).find(item => String(item.id) === String(partnerId));
+    if (!partner) return;
+    const shell = document.getElementById('partnerHistoryDrawer');
+    document.getElementById('partnerDrawerTitle').textContent = partnerName(partner);
+    document.getElementById('partnerDrawerMeta').textContent = `${partner.partnerRef || 'No partner reference'} · ${partnerStatus(partner)}`;
+    const body = document.getElementById('partnerDrawerBody');
+    body.innerHTML = '<div class="partner-state">Loading bookings, payments and settlements…</div>';
+    shell.classList.add('open');
+    shell.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    shell.querySelector('.partner-drawer-close')?.focus();
+    try {
+      const bookings = typeof window.fetchAllBookingRows === 'function' ? await window.fetchAllBookingRows(window.supabaseClient || window.partnerDb) : [];
+      const orders = bookings.filter(order => matchesPartner(order, partner)).sort((a, b) => (bookingDate(b)?.getTime() || 0) - (bookingDate(a)?.getTime() || 0));
+      const completed = orders.filter(order => normalize(`${order.order_status} ${order.status}`).includes('complete'));
+      const revenue = completed.reduce((sum, order) => sum + Number(order.Final_Amount || order.final_amount || order.price || 0), 0);
+      const unsettled = orders.filter(order => normalize(settlementLabel(order)) !== 'fully settled' && !['done','settled','paid'].includes(normalize(settlementLabel(order)))).length;
+      const services = Array.isArray(partner.servicesOffered) ? partner.servicesOffered.join(', ') : (partner.servicesOffered || 'Not recorded');
+      const orderRows = orders.map(order => {
+        const date = bookingDate(order);
+        const quoted = Number(order.price || 0);
+        const finalAmount = Number(order.Final_Amount || order.final_amount || quoted);
+        return `<article class="partner-order"><div><div class="partner-order-ref">#${escapeHtml(order.bookingRef || order.id || 'Unknown')}</div><div class="partner-order-service">${escapeHtml(order.package || 'Service not recorded')}</div></div><div class="partner-order-detail">${date ? escapeHtml(date.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'})) : 'Date not recorded'}<br>${escapeHtml(order.order_status || order.status || 'Status not recorded')}</div><div class="partner-order-detail"><strong>Payment: ${escapeHtml(paymentLabel(order))}</strong><br>Settlement: ${escapeHtml(settlementLabel(order))}</div><div class="partner-order-money">${formatMoney(finalAmount)}<small>Quoted ${formatMoney(quoted)}</small></div></article>`;
+      }).join('');
+      body.innerHTML = `<section class="partner-profile"><div class="partner-field"><label>Owner</label><div>${escapeHtml(partner.ownerName || 'Not recorded')}</div></div><div class="partner-field"><label>Phone</label><div>${escapeHtml(partner.phone || 'Not recorded')}</div></div><div class="partner-field"><label>Service city</label><div>${escapeHtml(canonicalPartnerCity(partner.city))}</div></div><div class="partner-field"><label>Vehicle type</label><div>${escapeHtml(partner.vehicleType || 'Not recorded')}</div></div><div class="partner-field wide"><label>Full address / locality</label><div>${escapeHtml(partner.address || 'Not recorded')}</div></div><div class="partner-field wide"><label>Services</label><div>${escapeHtml(services)}</div></div></section><section class="partner-metrics"><div class="partner-metric"><span>Total orders</span><strong>${orders.length}</strong></div><div class="partner-metric"><span>Completed</span><strong>${completed.length}</strong></div><div class="partner-metric"><span>Order value</span><strong>${formatMoney(revenue)}</strong></div><div class="partner-metric"><span>Unsettled</span><strong>${unsettled}</strong></div></section><div class="partner-section-heading"><h3>Bookings, payments and settlements</h3><span>Latest first</span></div><div class="partner-orders">${orderRows || '<div class="partner-state">No orders are linked to this partner yet.</div>'}</div>`;
+    } catch (error) {
+      console.error('Partner history load failed', error);
+      body.innerHTML = `<div class="partner-state">Could not load partner history. ${escapeHtml(error.message || 'Please retry.')}</div>`;
+    }
+  }
+
+  window.openPartnerHistory = openPartnerHistory;
+  window.closePartnerHistory = closePartnerHistory;
+  window.canonicalPartnerCity = canonicalPartnerCity;
+})();

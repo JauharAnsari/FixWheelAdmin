@@ -25,7 +25,7 @@
   <script src="cancellation_dialog.js?v=2043"></script>
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    :root{--bg:#0a0a0a;--surface:#141414;--surface-2:#1e1e1e;--surface-3:#262626;--border:#2a2a2a;--border-hi:#3f3f3f;--red:#ef4444;--red-soft:rgba(239,68,68,.12);--green:#22c55e;--green-soft:rgba(34,197,94,.12);--blue:#60a5fa;--blue-soft:rgba(96,165,250,.12);--amber:#f59e0b;--amber-soft:rgba(245,158,11,.12);--text-1:#fff;--text-2:#b4b4bd;--text-3:#777782;--topbar-bg:rgba(10,10,10,.94);--mono:'DM Mono',monospace;--sans:'Syne',sans-serif}
+    :root{--bg:#0a0a0a;--surface:#141414;--surface-2:#1e1e1e;--surface-3:#262626;--border:#2a2a2a;--border-hi:#3f3f3f;--red:#ef4444;--red-soft:rgba(239,68,68,.12);--green:#22c55e;--green-soft:rgba(34,197,94,.12);--blue:#60a5fa;--blue-soft:rgba(96,165,250,.12);--amber:#f59e0b;--amber-soft:rgba(245,158,11,.12);--text-1:#fff;--text-2:#b4b4bd;--text-3:#777782;--topbar-bg:rgba(10,10,10,.94);--mono:'Lato',sans-serif;--sans:'Lato',sans-serif}
     [data-theme="light"]{--bg:#f3f4f6;--surface:#fff;--surface-2:#f8fafc;--surface-3:#e5e7eb;--border:#e5e7eb;--border-hi:#cbd5e1;--red-soft:rgba(239,68,68,.08);--green-soft:rgba(34,197,94,.1);--blue-soft:rgba(96,165,250,.1);--amber-soft:rgba(245,158,11,.1);--text-1:#111827;--text-2:#4b5563;--text-3:#6b7280;--topbar-bg:rgba(255,255,255,.94)}
     html{background:var(--bg)}body{min-height:100vh;background:var(--bg);color:var(--text-1);font-family:var(--sans)}button,input,select{font:inherit}::selection{background:var(--red);color:#fff}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
     .topbar{position:sticky;top:0;z-index:90;height:60px;padding:0 36px;display:flex;align-items:center;justify-content:space-between;gap:18px;background:var(--topbar-bg);border-bottom:1px solid var(--border);backdrop-filter:blur(14px)}
@@ -255,8 +255,6 @@
     function updateTodaySortButtons(){document.querySelectorAll('.sort-head').forEach(button=>{const active=button.dataset.sortKey===todayTableSort.key;button.classList.toggle('active',active);button.dataset.direction=active?todayTableSort.direction:'none';button.setAttribute('aria-pressed',active?'true':'false');button.setAttribute('aria-label',`${button.dataset.label}: ${active?(todayTableSort.direction==='asc'?'ascending':'descending'):'not sorted'}`);});}
     function toggleTodaySort(key){todayTableSort=todayTableSort.key===key?{key,direction:todayTableSort.direction==='asc'?'desc':'asc'}:{key,direction:'asc'};updateTodaySortButtons();render();}
     function statusEventDateKey(order, state) {
-      const serviceDate = dateKey(effectiveScheduleDate(order));
-      if (serviceDate) return serviceDate;
       const ref = order.bookingRef || order.id;
       const storedEvent = ref
         ? localStorage.getItem(`fixwheel_${state === 'completed' ? 'finished' : 'cancelled'}_${ref}`)
@@ -267,8 +265,9 @@
       if (explicitEvent) return dateKey(explicitEvent);
       const lastUpdated = order.status_updated_at || order.updated_at || order.updatedAt;
       if (lastUpdated) return dateKey(lastUpdated);
-      if (dateKey(order.createdAt || order.created_at) === todayKey()) return todayKey();
-      return dateKey(effectiveScheduleDate(order));
+      const created = dateKey(order.createdAt || order.created_at);
+      if (state === 'cancelled') return created;
+      return dateKey(effectiveScheduleDate(order)) || created;
     }
     function orderRef(order) { return order.bookingRef || order.id || '—'; }
     const statusOptions = [
@@ -528,6 +527,8 @@
         payload.finished_at=currentOrder()?.finished_at||new Date().toISOString();
         payload.payment_received_by=paymentReceiver(currentOrder(),fullStatus);
       }
+      if(compact==='Cancelled') payload.cancellation_date=currentOrder()?.cancellation_date||new Date().toISOString();
+      else if(orderState(currentOrder())==='cancelled') payload.cancellation_date=null;
       const saved=await updateOrder(payload,control,'operationsState');
       if(saved)renderDrawer(currentOrder());
       return saved;

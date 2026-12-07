@@ -1,5 +1,7 @@
 /* FixWheel Admin Dashboard — Shared Design System Tokens & Components */
 
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;500;600;700;800;900&display=swap');
+
 :root {
   --bg: #0a0a0a;
   --surface: #141414;
@@ -34,8 +36,8 @@
   --text-3: #71717a;
   
   --topbar-bg: rgba(10, 10, 10, 0.85);
-  --mono: 'DM Mono', monospace;
-  --sans: 'Syne', sans-serif;
+  --sans: 'Lato', sans-serif !important;
+  --mono: 'Lato', sans-serif !important;
 }
 
 [data-theme="light"] {

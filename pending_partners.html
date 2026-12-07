@@ -1,69 +1,12 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <script>
-    
-  function isFixWheelAuthenticated() {
-    return sessionStorage.getItem('fixwheel_admin_logged_in') === 'true' ||
-           localStorage.getItem('fixwheel_admin_logged_in') === 'true' ||
-           sessionStorage.getItem('fixwheel_admin_session_v2') === 'true' ||
-           localStorage.getItem('fixwheel_admin_session_v2') === 'true';
-  }
-
-    if (!isFixWheelAuthenticated()) {
-      window.location.replace('login.html');
-    }
-  </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>FixWheel — Pending Approval</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="sidebar.css">
-  <script src="auth_guard.js?v=2026"></script>
-  <script src="sidebar.js"></script>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { --bg: #0a0a0a; --surface: #141414; --surface-2: #1e1e1e; --border: #2a2a2a; --border-hi: #3f3f3f; --red: #ef4444; --red-dim: #991b1b; --red-glow: rgba(239, 68, 68, 0.15); --text-1: #ffffff; --text-2: #a1a1aa; --text-3: #71717a; --topbar-bg: rgba(10, 10, 10, 0.85); --mono: 'DM Mono', monospace; --sans: 'Syne', sans-serif; }
-    [data-theme="light"] { --bg: #f3f4f6; --surface: #ffffff; --surface-2: #f9fafb; --border: #e5e7eb; --text-1: #111827; --text-2: #4b5563; --text-3: #6b7280; --topbar-bg: rgba(255, 255, 255, 0.85); }
-    body { background: var(--bg); color: var(--text-1); font-family: var(--sans); }
-  </style>
-  <script> if (localStorage.getItem('theme') === 'light') document.documentElement.setAttribute('data-theme', 'light'); </script>
-</head>
-<body>
-  <div class="main-wrapper">
-    <header class="topbar">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <span style="font-weight:700; font-size:15px; text-transform:uppercase;">Partners</span>
-        <span style="font-family:var(--mono); color:var(--text-3); font-size:12px;">/ Pending Approval</span>
-      </div>
-      <div class="topbar-right" style="display:flex; align-items:center; gap:20px;">
-        <div style="display:flex; align-items:center; gap:7px; font-family:var(--mono); font-size:11px; color:var(--text-2);">LIVE</div>
-        <button id="theme-toggle" style="cursor:pointer; background:var(--surface-2); border:1px solid var(--border-hi); color:var(--text-2); padding:5px 12px; border-radius:20px; font-family:var(--mono); font-size:12px;">Theme</button>
-        <div style="background:var(--surface-2); border:1px solid var(--border-hi); border-radius:20px; padding:5px 14px; font-size:12px; font-family:var(--mono); color:var(--text-2);">admin@fixwheel.in</div>
-      </div>
-    </header>
-    <main class="placeholder-container">
-      <div class="placeholder-card">
-        <div class="placeholder-icon">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-        </div>
-        <h1 class="placeholder-title">Pending Partner Approvals</h1>
-        <p class="placeholder-desc">Partner onboarding queue, document verification (Aadhaar/PAN/GST), and verification approvals.</p>
-        <span class="placeholder-badge">Coming Soon</span>
-      </div>
-    </main>
-  </div>
-  <script>
-    document.addEventListener('DOMContentLoaded', () => {
-      renderSidebar('pending_partners');
-      document.getElementById('theme-toggle')?.addEventListener('click', () => {
-        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
-        if (isLight) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('theme', 'dark'); }
-        else { document.documentElement.setAttribute('data-theme', 'light'); localStorage.setItem('theme', 'light'); }
-      });
-    });
-  </script>
-</body>
-</html>
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FixWheel — Pending Partner Approval</title>
+<link rel="stylesheet" href="theme.css?v=2038"><link rel="stylesheet" href="sidebar.css?v=2038"><link rel="stylesheet" href="partner_workspace.css?v=2038"><script src="auth_guard.js?v=2026"></script><script src="sidebar.js?v=2038"></script>
+<style>*{box-sizing:border-box}body{margin:0}.main-wrapper{margin-left:var(--sidebar-width);min-height:100vh;background:var(--bg)}.topbar{height:76px;padding:0 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--topbar-bg)}.page{padding:28px 32px 48px}.page-title{font-size:26px}.page-copy{margin-top:7px;color:var(--text-2);font-size:13px}.approval-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}.summary-card{padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}.summary-card span{color:var(--text-3);font-size:11px;text-transform:uppercase;letter-spacing:.1em}.summary-card strong{display:block;margin-top:9px;font-size:26px}.approval-panel{border:1px solid var(--border);border-radius:14px;background:var(--surface);overflow:hidden}.approval-toolbar{display:flex;justify-content:space-between;gap:16px;padding:18px;border-bottom:1px solid var(--border)}.approval-toolbar-group{display:flex;gap:10px;flex-wrap:wrap}.approval-search{height:38px;min-width:260px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text-1);padding:0 12px}.approval-list{display:grid}.approval-row{display:grid;grid-template-columns:minmax(230px,1.25fr) minmax(150px,.8fr) minmax(210px,1fr) auto;gap:20px;align-items:center;padding:18px;border-bottom:1px solid var(--border)}.approval-row:last-child{border-bottom:0}.approval-contact,.approval-docs{color:var(--text-2);font-size:12px;line-height:1.55}.approval-docs strong{color:var(--text-1)}.approval-status{display:inline-flex;margin-top:7px;padding:4px 8px;border:1px solid rgba(245,158,11,.35);border-radius:999px;color:#fbbf24;font-size:10px;text-transform:uppercase;letter-spacing:.08em}@media(max-width:900px){.main-wrapper{margin-left:0}.approval-summary{grid-template-columns:1fr}.approval-row{grid-template-columns:1fr}.approval-toolbar{align-items:stretch;flex-direction:column}.approval-search{min-width:0;width:100%}}</style><script>if(localStorage.getItem('theme')==='light')document.documentElement.setAttribute('data-theme','light')</script></head>
+<body><div class="main-wrapper"><header class="topbar"><div><strong>PARTNER APPROVALS</strong><span style="color:var(--text-3);margin-left:10px">/ Verification queue</span></div><span style="color:#4ade80;font-size:12px">● LIVE</span></header><main class="page"><h1 class="page-title">Pending partner approvals</h1><p class="page-copy">Review onboarding information, inspect partner activity and approve only verified garages.</p>
+<section class="approval-summary"><article class="summary-card"><span>Waiting for review</span><strong id="pendingCount">0</strong></article><article class="summary-card"><span>Cities represented</span><strong id="cityCount">0</strong></article><article class="summary-card"><span>Visible results</span><strong id="visibleCount">0</strong></article></section>
+<section class="approval-panel"><div class="approval-toolbar"><div class="approval-toolbar-group"><input class="approval-search" id="partnerSearch" type="search" placeholder="Search partner, owner, phone or reference" aria-label="Search pending partners"><select class="partner-filter" id="cityFilter" aria-label="Filter by city"><option value="">All cities</option></select></div><button class="approval-btn" type="button" id="refreshPartners">Refresh</button></div><div class="approval-list" id="approvalList"><div class="partner-state">Loading pending partners…</div></div></section></main></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js?v=2038"></script><script src="partner_workspace.js?v=2038"></script><script>
+const partnerDb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);window.partnerDb=partnerDb;const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const pendingStatus=value=>{const text=String(value||'').toLowerCase();return !text||text==='pending'||text.includes('onboarding')||text.includes('on-boarding')};let pendingPartners=[];
+function renderPending(){const term=document.getElementById('partnerSearch').value.trim().toLowerCase(),city=document.getElementById('cityFilter').value.trim().toLowerCase();const visible=pendingPartners.filter(p=>[p.garageName,p.ownerName,p.phone,p.partnerRef,p.address,p.city].some(v=>String(v||'').toLowerCase().includes(term))&&(!city||window.canonicalPartnerCity(p.city).toLowerCase()===city));document.getElementById('pendingCount').textContent=pendingPartners.length;document.getElementById('cityCount').textContent=new Set(pendingPartners.map(p=>window.canonicalPartnerCity(p.city)).filter(Boolean)).size;document.getElementById('visibleCount').textContent=visible.length;document.getElementById('approvalList').innerHTML=visible.length?visible.map(p=>`<article class="approval-row"><div><button class="partner-name-button" type="button" onclick="openPartnerHistory('${p.id}')">${esc(p.garageName||p.ownerName||'Unnamed partner')}<span class="partner-subline">${esc(p.partnerRef||'No reference')} · ${esc(p.ownerName||'Owner not recorded')}</span></button><span class="approval-status">Awaiting approval</span></div><div class="approval-contact">${esc(p.phone||'Phone not recorded')}<br>${esc(window.canonicalPartnerCity(p.city))}</div><div class="approval-docs"><strong>${esc(Array.isArray(p.servicesOffered)?p.servicesOffered.join(', '):(p.servicesOffered||'Services not recorded'))}</strong><br>${esc(p.address||'Address not recorded')}</div><div class="approval-actions"><button class="approval-btn" type="button" onclick="openPartnerHistory('${p.id}')">Review</button><button class="approval-btn approve" type="button" onclick="setPartnerDecision('${p.id}','Active - Working with FixWheel')">Approve</button><button class="approval-btn reject" type="button" onclick="setPartnerDecision('${p.id}','Deactivate - Other Reasons')">Reject</button></div></article>`).join(''):'<div class="partner-state">No pending partners match these filters.</div>'}
+async function loadPending(){document.getElementById('approvalList').innerHTML='<div class="partner-state">Loading pending partners…</div>';const{data,error}=await partnerDb.from('Partner').select('*').order('city',{ascending:true});if(error){document.getElementById('approvalList').innerHTML=`<div class="partner-state">Could not load pending partners. ${esc(error.message)}</div>`;return}window.allPartners=data||[];pendingPartners=(data||[]).filter(p=>pendingStatus(p.partner_status||p.status));const select=document.getElementById('cityFilter'),previous=select.value,cities=[...new Set(pendingPartners.map(p=>window.canonicalPartnerCity(p.city)).filter(Boolean))].sort((a,b)=>a.localeCompare(b));select.innerHTML='<option value="">All cities</option>'+cities.map(city=>`<option value="${esc(city)}">${esc(city)}</option>`).join('');select.value=previous;renderPending()}
+async function setPartnerDecision(id,decision){const label=decision.startsWith('Active')?'approve':'reject';if(!confirm(`Are you sure you want to ${label} this partner?`))return;const{data,error}=await partnerDb.from('Partner').update({partner_status:decision}).eq('id',id).select('id,partner_status');if(error||!data?.length){alert(`Could not ${label} partner: ${error?.message||'No row was updated.'}`);return}await loadPending()}
+document.addEventListener('DOMContentLoaded',()=>{renderSidebar('pending_partners');document.getElementById('partnerSearch').addEventListener('input',renderPending);document.getElementById('cityFilter').addEventListener('change',renderPending);document.getElementById('refreshPartners').addEventListener('click',loadPending);loadPending()});</script></body></html>

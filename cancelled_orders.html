@@ -17,14 +17,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="sidebar.css">
+  <link rel="stylesheet" href="sidebar.css?v=2036">
   <script src="auth_guard.js?v=2026"></script>
   <script src="sidebar.js?v=2047"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    :root{--bg:#0a0a0a;--surface:#141414;--surface-2:#1e1e1e;--surface-3:#262626;--border:#2a2a2a;--border-hi:#3f3f3f;--red:#ef4444;--red-soft:rgba(239,68,68,.12);--green:#22c55e;--blue:#60a5fa;--blue-soft:rgba(96,165,250,.12);--amber:#f59e0b;--text-1:#fff;--text-2:#a1a1aa;--text-3:#71717a;--topbar-bg:rgba(10,10,10,.94);--mono:'DM Mono',monospace;--sans:'Syne',sans-serif}
+    :root{--bg:#0a0a0a;--surface:#141414;--surface-2:#1e1e1e;--surface-3:#262626;--border:#2a2a2a;--border-hi:#3f3f3f;--red:#ef4444;--red-soft:rgba(239,68,68,.12);--green:#22c55e;--blue:#60a5fa;--blue-soft:rgba(96,165,250,.12);--amber:#f59e0b;--text-1:#fff;--text-2:#a1a1aa;--text-3:#71717a;--topbar-bg:rgba(10,10,10,.94);--mono:'Lato',sans-serif;--sans:'Lato',sans-serif}
     [data-theme="light"]{--bg:#f3f4f6;--surface:#fff;--surface-2:#f8fafc;--surface-3:#e5e7eb;--border:#e5e7eb;--border-hi:#cbd5e1;--red-soft:rgba(239,68,68,.08);--blue-soft:rgba(96,165,250,.1);--text-1:#111827;--text-2:#4b5563;--text-3:#6b7280;--topbar-bg:rgba(255,255,255,.94)}
     html{background:var(--bg)}body{min-height:100vh;background:var(--bg);color:var(--text-1);font-family:var(--sans)}button,input{font:inherit}::selection{background:var(--red);color:#fff}:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
     .topbar{position:sticky;top:0;z-index:90;height:60px;padding:0 36px;display:flex;align-items:center;justify-content:space-between;gap:18px;background:var(--topbar-bg);border-bottom:1px solid var(--border);backdrop-filter:blur(14px)}
@@ -135,7 +135,7 @@
       return Number.isNaN(parsed.getTime()) ? null : parsed;
     }
     function cancellationDate(order) {
-      const raw = order.cancellation_date || order.cancelled_at || order.canceled_at;
+      const raw = order.cancellation_date || order.cancelled_at || order.canceled_at || order.last_support_update_at;
       if (!raw) return createdDate(order);
       const parsed = new Date(raw);
       return Number.isNaN(parsed.getTime()) ? createdDate(order) : parsed;
@@ -176,9 +176,10 @@
     function formatPercent(value) { return `${Number(value || 0).toLocaleString('en-IN',{maximumFractionDigits:1})}%`; }
 
     async function fetchAllBookings() {
+      if (typeof window.fetchAllBookingRows === 'function') return window.fetchAllBookingRows(supabaseClient);
       const rows = [];
       for (let from = 0; ; from += PAGE_SIZE) {
-        const {data,error} = await supabaseClient.from('Booking').select('*').range(from, from + PAGE_SIZE - 1);
+        const {data,error} = await supabaseClient.from('Booking').select('*').order('createdAt',{ascending:false,nullsFirst:false}).order('id',{ascending:false}).range(from, from + PAGE_SIZE - 1);
         if (error) throw error;
         rows.push(...(data || []));
         if (!data || data.length < PAGE_SIZE) break;

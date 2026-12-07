@@ -108,7 +108,7 @@
       --text-3: #71717a;
       --topbar-bg: rgba(10, 10, 10, 0.85);
       --mono: 'DM Mono', monospace;
-      --sans: 'Syne', sans-serif;
+      --sans: 'Lato', sans-serif;
     }
 
     [data-theme="light"] {
@@ -4554,6 +4554,12 @@
         updatePayload.order_finished_date = null;
         if (existingOrder && existingOrder.bookingRef) localStorage.removeItem('fixwheel_finished_' + existingOrder.bookingRef);
         if (existingOrder && existingOrder.id) localStorage.removeItem('fixwheel_finished_' + existingOrder.id);
+      }
+
+      if (isNewCancelled) {
+        updatePayload.cancellation_date = existingOrder?.cancellation_date || nowIso;
+      } else if (previousStatus.toLowerCase().includes('cancel')) {
+        updatePayload.cancellation_date = null;
       }
 
       const targetCol = (existingOrder && existingOrder.bookingRef) ? 'bookingRef' : (column || 'id');
