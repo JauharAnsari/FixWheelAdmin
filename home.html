@@ -1690,6 +1690,12 @@
         if (isNaN(d.getTime())) return '';
         return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
       };
+      // Keep dashboard production counts aligned with Today Orders. Duplicate
+      // bookings remain visible in operational data, but are excluded from
+      // production totals and today's order count.
+      const isDuplicateBooking = (booking) => /\bduplicate\b|\bdublicate\b/.test(
+        `${booking.order_status || ''} ${booking.status || ''} ${booking.cancellation_reason || ''} ${booking.cancel_reason || ''}`.toLowerCase()
+      );
       const todayISO = getISTISO(new Date());
 
       const getStatusEventRaw = (booking, type) => {
@@ -1773,7 +1779,7 @@
         const isCanceledToday = isCanceled && canceledISO === todayISO;
 
         // Created date ISO
-        const createdISO = getISTISO(b.createdAt);
+        const createdISO = getISTISO(b.createdAt || b.created_at);
         const isCreatedToday = createdISO === todayISO;
 
         if (createdISO >= currentMonthStartISO && createdISO <= todayISO) currentMonthOrders++;
@@ -1781,7 +1787,7 @@
 
         if (isDisputed) openDisputesCount++;
 
-        if (isCreatedToday) {
+        if (isCreatedToday && !isDuplicateBooking(b)) {
           todayTotalOrdersCount++;
           const phone = (b.phone || b.customerName || '').trim();
           if (phone && customerPhoneCounts[phone] === 1) todayNewCustomersCount++;

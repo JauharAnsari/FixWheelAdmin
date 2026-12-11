@@ -5,6 +5,7 @@ const sidebar = fs.readFileSync('sidebar.js','utf8');
 const support = fs.readFileSync('customer_support.html','utf8');
 const revenue = fs.readFileSync('revenue.html','utf8');
 const today = fs.readFileSync('today_orders.html','utf8');
+const dashboard = fs.readFileSync('home.html','utf8');
 
 assert(!sidebar.includes('Duplicate Orders'), 'Duplicate Orders must not be a normal sidebar section');
 assert(index.includes('if (isDuplicate) return;'), 'Duplicates must be quarantined from production totals');
@@ -13,6 +14,7 @@ assert(index.includes('outside-customer') && index.includes('outside-final') && 
 assert(index.includes('getMechanicDisplay') && index.includes("match?.phone, match?.city"), 'Mechanic phone and city must be displayed');
 assert(index.includes("[15, 30].includes(days)") && index.includes('warranty_days'), 'Warranty must be limited to 15 or 30 days');
 assert(today.includes('handleWarrantyChange') && today.includes('Starts when the order is completed'), 'Today Orders must expose the warranty selector before completion');
+assert(dashboard.includes('isDuplicateBooking') && dashboard.includes('isCreatedToday && !isDuplicateBooking(b)'), 'Dashboard today total must exclude duplicate bookings like Today Orders');
 assert(support.includes('position:absolute;top:calc(100% + 6px)') && support.includes('modelVisible') === false, 'Catalogue options must overlay without reflowing the model field');
 assert(support.includes('customer-booking-card') && support.includes('customer-detail-grid') && support.includes('Full address') && support.includes('Latest booking first'), 'Existing-customer history must use non-overlapping full-detail cards');
 assert(support.includes('customerBookingDetailHost') && support.includes('inline-booking-detail'), 'Selected booking details must expand inline below the booking list');
