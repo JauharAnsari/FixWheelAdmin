@@ -3,11 +3,15 @@
  */
 
 function renderSidebar(activeKey) {
+  window.__fixwheelSidebarActiveKey = activeKey;
   const init = () => {
     // 1. Render Sidebar if missing
     if (!document.querySelector('.sidebar')) {
-      const role = localStorage.getItem('fixwheel_staff_role') || window.FIXWHEEL_CURRENT_ROLE || 'admin';
-      const isSupport = role === 'support' || new URLSearchParams(location.search).get('support') === '1';
+      const role = window.FIXWHEEL_VERIFIED_ROLE || window.FIXWHEEL_CURRENT_ROLE || localStorage.getItem('fixwheel_staff_role') || '';
+      // Fail closed while the authoritative role check is still running.
+      // A query string must never be able to select a privileged workspace.
+      if (!['admin', 'employee', 'support'].includes(role)) return;
+      const isSupport = role === 'support';
       const isEmployee = (role === 'employee');
 
       let navGroupsHtml = '';
@@ -172,6 +176,10 @@ function renderSidebar(activeKey) {
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
               Refunds
             </a>
+            <a href="expenses.html?v=2040" class="nav-item ${activeKey === 'expenses' ? 'active' : ''}">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"></path><path d="M9 7h6M9 11h6M9 15h3"></path></svg>
+              Expenses
+            </a>
           </div>
 
           <!-- Content Group -->
@@ -284,7 +292,7 @@ function renderSidebar(activeKey) {
 
     // 3. Inject Global Search Trigger into Topbar if present
     const topbarRight = document.querySelector('.topbar-right');
-    const isSupportMode = (window.FIXWHEEL_CURRENT_ROLE === 'support') || new URLSearchParams(location.search).get('support') === '1';
+    const isSupportMode = (window.FIXWHEEL_VERIFIED_ROLE || window.FIXWHEEL_CURRENT_ROLE) === 'support';
     if (isSupportMode) {
       document.body.classList.add('support-mode');
       document.title = document.title.replace('Admin Dashboard', 'Customer Support');
@@ -455,6 +463,7 @@ const SEARCH_DATABASE = [
   { type: 'page', title: 'Cities & Localities Coverage', sub: 'Analytics · Operational Areas', icon: '🗺️', url: 'coverage.html?v=2027' },
   { type: 'page', title: 'Revenue Analytics', sub: 'Analytics · GMV, Orders & Revenue Reports', icon: '💵', url: 'revenue.html?v=2030' },
   { type: 'page', title: 'Refunds Queue', sub: 'Finance · Customer Refund Processing', icon: '🔄', url: 'refunds.html?v=2027' },
+  { type: 'page', title: 'Expenses', sub: 'Finance · Operating Cost Ledger', icon: '🧾', url: 'expenses.html?v=2040' },
   { type: 'page', title: 'Pages & Sitemap Inventory', sub: 'Content · All Public Website Pages & Health Check', icon: '📄', url: 'pages.html?v=2027' },
   { type: 'page', title: 'Bike Types Sitemap Inventory', sub: 'Content · All 2,268 Service-City-Locality Pages', icon: '🏍️', url: 'bike_type_pages.html?v=2027' },
   { type: 'page', title: 'Notification Logs', sub: 'Team · Push & SMS Activity Logs', icon: '🔔', url: 'notifications.html?v=2027' },
@@ -535,7 +544,7 @@ function filterGlobalSearch(query) {
   const container = document.getElementById('cmd-results-list');
   if (!container) return;
 
-  const role = localStorage.getItem('fixwheel_staff_role') || window.FIXWHEEL_CURRENT_ROLE || 'admin';
+  const role = window.FIXWHEEL_VERIFIED_ROLE || window.FIXWHEEL_CURRENT_ROLE || localStorage.getItem('fixwheel_staff_role') || '';
   const isEmployee = (role === 'employee');
 
   const q = (query || '').toLowerCase().trim();

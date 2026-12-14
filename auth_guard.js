@@ -15,7 +15,7 @@
   }
 
   function getStaffRole() {
-    return (localStorage.getItem('fixwheel_staff_role') || 'admin').trim().toLowerCase();
+    return (window.FIXWHEEL_VERIFIED_ROLE || localStorage.getItem('fixwheel_staff_role') || '').trim().toLowerCase();
   }
   window.getStaffRole = getStaffRole;
 
@@ -41,19 +41,31 @@
   const isAuth = isUserAuthenticated();
   const role = getStaffRole();
 
-  window.FIXWHEEL_CURRENT_ROLE = role;
+  // A cached role is display data only. secure_route_guard.js replaces it
+  // with the active Supabase profile before any protected page is revealed.
+  window.FIXWHEEL_CURRENT_ROLE = '';
+
+  function startSecureVerification() {
+    document.documentElement.classList.add('fw-auth-verifying');
+    if (!document.getElementById('fixwheel-auth-cloak')) {
+      const style = document.createElement('style');
+      style.id = 'fixwheel-auth-cloak';
+      style.textContent = 'html.fw-auth-verifying body{visibility:hidden!important}';
+      document.head.appendChild(style);
+    }
+    if (!document.querySelector('script[data-fixwheel-secure-guard]')) {
+      const script = document.createElement('script');
+      script.src = 'secure_route_guard.js?v=2046';
+      script.dataset.fixwheelSecureGuard = 'true';
+      document.head.appendChild(script);
+    }
+  }
 
   // On Login page: if already logged in, redirect to appropriate start page
   if (currentPath === 'login.html') {
     if (new URLSearchParams(location.search).get('preview') === '1') return;
     if (isAuth) {
-      if (role === 'support') {
-        window.location.replace('customer_support.html');
-      } else if (role === 'employee') {
-        window.location.replace('index.html');
-      } else {
-        window.location.replace('home.html');
-      }
+      startSecureVerification();
     }
     return;
   }
@@ -64,38 +76,7 @@
     window.location.replace(supportEntry ? 'login.html?portal=support' : 'login.html');
     return;
   }
-
-  if (role === 'support') {
-    const supportPages = ['customer_support.html', 'index.html', 'today_orders.html', 'cancelled_orders.html', 'support_records.html'];
-    if (!supportPages.includes(currentPath)) {
-      window.location.replace('customer_support.html');
-      return;
-    }
-    if (currentPath !== 'customer_support.html' && new URLSearchParams(location.search).get('support') !== '1') {
-      const url = new URL(location.href);
-      url.searchParams.set('support', '1');
-      window.location.replace(url.href);
-      return;
-    }
-  }
-
-  // Role Restriction: Employee is restricted to orders and partner operations pages.
-  if (role === 'employee') {
-    const allowedPages = [
-      'index.html',
-      'today_orders.html',
-      'cancelled_orders.html',
-      'partners.html',
-      'active_partners.html',
-      'partner_performance.html'
-    ];
-    const isAllowed = allowedPages.includes(currentPath);
-
-    if (!isAllowed) {
-      console.warn(`[AuthGuard] Access denied for employee to "${currentPath}". Redirecting to index.html`);
-      window.location.replace('index.html');
-    }
-  }
+  startSecureVerification();
 
   // Employee UI Customization: Hide Download CSV and Revenue cards for employee role
   function applyEmployeeUIElements() {

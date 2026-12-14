@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="sidebar.css?v=2028">
-  <script src="auth_guard.js?v=2028"></script>
+  <script src="auth_guard.js?v=2045"></script>
   <script src="sidebar.js?v=2047"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -1746,7 +1746,6 @@
             <option value="all">All Status</option>
             <option value="Pending">Pending</option>
             <option value="In Progress - Mechanic on the way">In Progress - Mechanic on the way</option>
-            <option value="Customer Not Response">Customer Not Response</option>
             <option value="Service Started">Service Started</option>
             <option value="Cancel - spare parts">Cancel - spare parts</option>
             <option value="Cancel - mechanic not available">Cancel - mechanic not available</option>
@@ -1854,7 +1853,6 @@
           <select id="in-progress-status-filter" class="filter-input" onchange="if(window.allBookings) renderDashboard(window.allBookings)" style="min-width: 170px;">
             <option value="all">All Status</option>
             <option value="In Progress - Mechanic on the way">Mechanic on the way</option>
-            <option value="Customer Not Response">Customer Not Response</option>
             <option value="Service Started">Service Started</option>
           </select>
 
@@ -1954,7 +1952,6 @@
             <option value="all">All Status</option>
             <option value="Pending">Pending</option>
             <option value="In Progress - Mechanic on the way">In Progress - Mechanic on the way</option>
-            <option value="Customer Not Response">Customer Not Response</option>
             <option value="Service Started">Service Started</option>
             <option value="Cancel - spare parts">Cancel - spare parts</option>
             <option value="Cancel - mechanic not available">Cancel - mechanic not available</option>
@@ -2073,7 +2070,6 @@
             <option value="all">All Status</option>
             <option value="Pending">Pending</option>
             <option value="In Progress - Mechanic on the way">In Progress - Mechanic on the way</option>
-            <option value="Customer Not Response">Customer Not Response</option>
             <option value="Service Started">Service Started</option>
             <option value="Cancel - spare parts">Cancel - spare parts</option>
             <option value="Cancel - mechanic not available">Cancel - mechanic not available</option>
@@ -2184,7 +2180,6 @@
             <option value="all">All Status</option>
             <option value="Pending">Pending</option>
             <option value="In Progress - Mechanic on the way">In Progress - Mechanic on the way</option>
-            <option value="Customer Not Response">Customer Not Response</option>
             <option value="Service Started">Service Started</option>
             <option value="Cancel - spare parts">Cancel - spare parts</option>
             <option value="Cancel - mechanic not available">Cancel - mechanic not available</option>
@@ -2293,7 +2288,6 @@
             <option value="all">All Status</option>
             <option value="Pending">Pending</option>
             <option value="In Progress - Mechanic on the way">In Progress - Mechanic on the way</option>
-            <option value="Customer Not Response">Customer Not Response</option>
             <option value="Service Started">Service Started</option>
             <option value="Cancel - spare parts">Cancel - spare parts</option>
             <option value="Cancel - mechanic not available">Cancel - mechanic not available</option>
@@ -2827,7 +2821,7 @@
           <div class="order-detail-field full"><label for="outside-mechanic">Assigned mechanic</label><select id="outside-mechanic" class="fw-select">${options}</select><div class="order-detail-muted">${escapeOrderText(getMechanicDisplay(order.assigned_mechanic,order.mechanic_id).secondary)}</div></div>
         </div></section>
         <section class="order-detail-section"><h3>Status &amp; payment</h3><div class="order-detail-grid">
-          <div class="order-detail-field full"><label for="outside-status">Order status</label><select id="outside-status" class="fw-select">${['Requested','Pending','In Progress - Mechanic on the way','Customer Not Response','Service Started','Completed','Cancelled'].map(value=>`<option ${String(order.status)===value?'selected':''}>${value}</option>`).join('')}</select></div>
+          <div class="order-detail-field full"><label for="outside-status">Order status</label><select id="outside-status" class="fw-select">${['Requested','Pending','In Progress - Mechanic on the way','Service Started','Completed','Cancelled'].map(value=>`<option ${String(order.status)===value?'selected':''}>${value}</option>`).join('')}</select></div>
           <div class="order-detail-field"><label for="outside-pickup">Pickup</label><select id="outside-pickup" class="fw-select"><option value="No" ${order.pickup_status!=='Yes'?'selected':''}>No</option><option value="Yes" ${order.pickup_status==='Yes'?'selected':''}>Yes</option></select></div>
           <div class="order-detail-field"><label>Finished on</label><div class="order-detail-value">${getOrderDisplayDate(order.finished_at,true)}</div></div>
           <div class="order-detail-field"><label>Quoted amount</label><div class="order-detail-value">₹${Number(order.estimated_price||0).toLocaleString('en-IN')}</div></div>
@@ -3732,7 +3726,6 @@
       const statusOptions = [
         "Pending",
         "In Progress - Mechanic on the way",
-        "Customer Not Response",
         "Service Started",
         window.FIXWHEEL_CANCEL_STATUS,
         window.FIXWHEEL_DUPLICATE_STATUS,
@@ -4189,7 +4182,6 @@
       const statusOptions = [
         'Pending',
         'In Progress - Mechanic on the way',
-        'Customer Not Response',
         'Service Started',
         window.FIXWHEEL_CANCEL_STATUS,
         window.FIXWHEEL_DUPLICATE_STATUS,

@@ -3,3 +3,4 @@
 @media(max-width:720px){.partner-profile{grid-template-columns:1fr}.partner-field.wide{grid-column:auto}.partner-metrics{grid-template-columns:repeat(2,1fr)}.partner-order{grid-template-columns:1fr}.partner-order-money{text-align:left}}
 .partner-order{grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr) minmax(0,.9fr) auto}
 @media(max-width:720px){.partner-order{grid-template-columns:1fr}}
+.partner-export{border:1px solid var(--border-hi);border-radius:8px;background:var(--surface-2);color:var(--text-1);padding:9px 12px;cursor:pointer;font-weight:700}.partner-export:hover{border-color:#60a5fa}.partner-export:disabled{opacity:.45;cursor:not-allowed}

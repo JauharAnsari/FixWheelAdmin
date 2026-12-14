@@ -10,7 +10,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="auth_guard.js"></script>
+  <script src="auth_guard.js?v=2046"></script>
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -587,7 +587,7 @@
     if (isSupportPortal) {
       document.title = 'FixWheel — Customer Support Login';
       document.getElementById('portal-subtitle').textContent = 'Customer Support Executive Portal';
-      document.getElementById('username').placeholder = 'Enter support User ID or email';
+      document.getElementById('username').placeholder = 'support@fixwheel.app';
       document.getElementById('login-footer').textContent = 'FixWheel Customer Support — Secure Access Only';
     }
 
@@ -664,6 +664,8 @@
           emailVal = 'zakir@fixwheel.com';
         } else if (lower === 'admin' || lower === 'fixwheeladmin') {
           emailVal = 'admin@fixwheel.com';
+        } else if (lower === 'support' || lower === 'customersupport') {
+          emailVal = 'support@fixwheel.app';
         } else if (lower === 'employee' || lower === 'mdarzoo') {
           emailVal = 'Mdarzoo@fixwheel.app';
         } else {
@@ -698,7 +700,7 @@
           throw new Error('Account inactive or profile not found. Access denied.');
         }
 
-        if (isSupportPortal && !['support', 'admin'].includes(String(profile.role || '').toLowerCase())) {
+        if (isSupportPortal && String(profile.role || '').toLowerCase() !== 'support') {
           await supabaseClient.auth.signOut();
           throw new Error('Customer Support access is required for this account. Ask an admin to update Access.');
         }
@@ -747,8 +749,11 @@
 
     if (isFixWheelAuthenticated() && !isPortalPreview) {
       const currentRole = localStorage.getItem('fixwheel_staff_role');
-      if (isSupportPortal && ['support', 'admin'].includes(currentRole)) {
+      if (isSupportPortal && currentRole === 'support') {
         window.location.replace('customer_support.html');
+      } else if (isSupportPortal) {
+        // The secure route guard resolves any existing non-support session.
+        // Do not route an admin account into the Customer Support workspace.
       } else if (currentRole === 'support') {
         window.location.replace('customer_support.html');
       } else if (currentRole === 'employee') {

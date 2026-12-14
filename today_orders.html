@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="sidebar.css">
-  <script src="auth_guard.js?v=2035"></script>
+  <script src="auth_guard.js?v=2045"></script>
   <script src="sidebar.js?v=2047"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=2042"></script>
@@ -271,7 +271,7 @@
     }
     function orderRef(order) { return order.bookingRef || order.id || '—'; }
     const statusOptions = [
-      'Pending','In Progress - Mechanic on the way','Customer Not Response','Service Started',
+      'Pending','In Progress - Mechanic on the way','Service Started',
       window.FIXWHEEL_CANCEL_STATUS, window.FIXWHEEL_DUPLICATE_STATUS,
       window.FIXWHEEL_PAYMENT_STATUS,'Test Order','Reschedule Order'
     ];

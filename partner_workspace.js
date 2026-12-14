@@ -59,6 +59,20 @@
     return order.settlement || order.payment_settled || 'Pending';
   }
 
+  function safeCsv(value) {
+    let text = String(value ?? '');
+    if (/^[=+\-@]/.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function exportPartnerHistory(partner, orders) {
+    const columns = ['Partner reference','Partner','Owner','Phone','Service city','Order ID','Order date','Customer','Service','Vehicle','Status','Payment received by','Settlement','Quoted amount','Final amount'];
+    const rows = orders.map(order => [partner.partnerRef,partnerName(partner),partner.ownerName,partner.phone,canonicalPartnerCity(partner.city),order.bookingRef||order.id,bookingDate(order)?.toLocaleDateString('en-CA')||'',order.customerName,order.package||order.service,order.bikeModel||order.bikeType,order.order_status||order.status,paymentLabel(order),settlementLabel(order),Number(order.price||0),Number(order.Final_Amount||order.final_amount||order.price||0)]);
+    const csv = [columns,...rows].map(row=>row.map(safeCsv).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');
+    link.href=url;link.download=`${(partner.partnerRef||partnerName(partner)).replace(/[^a-z0-9_-]+/gi,'-')}-orders.csv`;link.click();URL.revokeObjectURL(url);
+  }
+
   async function openPartnerHistory(partnerId) {
     ensureDrawer();
     const partner = (window.allPartners || []).find(item => String(item.id) === String(partnerId));
@@ -85,7 +99,9 @@
         const finalAmount = Number(order.Final_Amount || order.final_amount || quoted);
         return `<article class="partner-order"><div><div class="partner-order-ref">#${escapeHtml(order.bookingRef || order.id || 'Unknown')}</div><div class="partner-order-service">${escapeHtml(order.package || 'Service not recorded')}</div></div><div class="partner-order-detail">${date ? escapeHtml(date.toLocaleDateString('en-IN', {day:'2-digit',month:'short',year:'numeric'})) : 'Date not recorded'}<br>${escapeHtml(order.order_status || order.status || 'Status not recorded')}</div><div class="partner-order-detail"><strong>Payment: ${escapeHtml(paymentLabel(order))}</strong><br>Settlement: ${escapeHtml(settlementLabel(order))}</div><div class="partner-order-money">${formatMoney(finalAmount)}<small>Quoted ${formatMoney(quoted)}</small></div></article>`;
       }).join('');
+      window.currentPartnerHistory = {partner, orders};
       body.innerHTML = `<section class="partner-profile"><div class="partner-field"><label>Owner</label><div>${escapeHtml(partner.ownerName || 'Not recorded')}</div></div><div class="partner-field"><label>Phone</label><div>${escapeHtml(partner.phone || 'Not recorded')}</div></div><div class="partner-field"><label>Service city</label><div>${escapeHtml(canonicalPartnerCity(partner.city))}</div></div><div class="partner-field"><label>Vehicle type</label><div>${escapeHtml(partner.vehicleType || 'Not recorded')}</div></div><div class="partner-field wide"><label>Full address / locality</label><div>${escapeHtml(partner.address || 'Not recorded')}</div></div><div class="partner-field wide"><label>Services</label><div>${escapeHtml(services)}</div></div></section><section class="partner-metrics"><div class="partner-metric"><span>Total orders</span><strong>${orders.length}</strong></div><div class="partner-metric"><span>Completed</span><strong>${completed.length}</strong></div><div class="partner-metric"><span>Order value</span><strong>${formatMoney(revenue)}</strong></div><div class="partner-metric"><span>Unsettled</span><strong>${unsettled}</strong></div></section><div class="partner-section-heading"><h3>Bookings, payments and settlements</h3><span>Latest first</span></div><div class="partner-orders">${orderRows || '<div class="partner-state">No orders are linked to this partner yet.</div>'}</div>`;
+      body.querySelector('.partner-section-heading')?.insertAdjacentHTML('beforeend', `<button type="button" class="partner-export" onclick="exportCurrentPartnerHistory()" ${orders.length ? '' : 'disabled'}>Export CSV</button>`);
     } catch (error) {
       console.error('Partner history load failed', error);
       body.innerHTML = `<div class="partner-state">Could not load partner history. ${escapeHtml(error.message || 'Please retry.')}</div>`;
@@ -93,6 +109,7 @@
   }
 
   window.openPartnerHistory = openPartnerHistory;
+  window.exportCurrentPartnerHistory = () => { const item=window.currentPartnerHistory;if(item)exportPartnerHistory(item.partner,item.orders); };
   window.closePartnerHistory = closePartnerHistory;
   window.canonicalPartnerCity = canonicalPartnerCity;
 })();

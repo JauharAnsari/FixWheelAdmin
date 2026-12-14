@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="theme.css?v=2027">
   <link rel="stylesheet" href="sidebar.css?v=2027">
   <link rel="stylesheet" href="partner_workspace.css?v=2038">
-  <script src="auth_guard.js?v=2026"></script>
+  <script src="auth_guard.js?v=2045"></script>
   <script src="sidebar.js?v=2027"></script>
   <script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAEQRGnTAghj_yh4h9VVGHCDH7IdRZOvDE"></script>
   <style>
@@ -727,6 +727,14 @@
       letter-spacing: 0.06em;
     }
 
+    .garage-gallery-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.72)}
+    .garage-gallery{width:min(920px,100%);max-height:88vh;overflow:auto;background:var(--surface);border:1px solid var(--border-hi);border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.42)}
+    .garage-gallery header{display:flex;align-items:center;justify-content:space-between;padding:20px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1}
+    .garage-gallery h2{margin:0;font-size:20px}.garage-gallery p{margin:5px 0 0;color:var(--text-3);font-size:12px}
+    .garage-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:18px}.garage-gallery figure{margin:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2)}
+    .garage-gallery img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}.garage-gallery figcaption{padding:11px 13px;color:var(--text-2);font-size:12px}
+    @media(max-width:700px){.garage-gallery-grid{grid-template-columns:1fr}.garage-gallery-overlay{padding:10px}}
+
     /* ─── Mechanic Cell ─── */
     .mechanic-cell {
       display: flex;
@@ -969,18 +977,6 @@
       <span class="fw-stat-sub">Currently active & working</span>
     </div>
 
-    <div class="fw-stat-card" onclick="window.location.href='partners.html?v=2027'">
-      <div class="fw-stat-header">
-        <span class="fw-stat-label">Total Registered</span>
-        <div class="fw-stat-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-        </div>
-      </div>
-      <div id="stat-total-count" class="fw-stat-value">0</div>
-      <span class="fw-stat-sub">Click to view Total Directory</span>
-    </div>
-
-
     <div class="fw-stat-card" onclick="openActivePartnerMap()">
       <div class="fw-stat-header">
         <span class="fw-stat-label">Partner Map</span>
@@ -1153,7 +1149,6 @@
         : '<tr><td colspan="8"><div class="partner-state">No active mechanics match this city and locality. Clear the area search or choose another city.</div></td></tr>';
 
       // Update Stats
-      document.getElementById('stat-total-count').textContent = totalCount;
       document.getElementById('stat-active-count').textContent = activeCount;
       const duplicateCountEl = document.getElementById('stat-duplicate-count');
       if (duplicateCountEl) duplicateCountEl.textContent = duplicateCount;
@@ -1257,25 +1252,27 @@
         return;
       }
       
-      let urls = photosStr;
+      let urls = [];
       try {
         const parsed = JSON.parse(photosStr);
         if (Array.isArray(parsed)) {
-          urls = parsed.join(',');
-        } else if (typeof parsed === 'string') {
           urls = parsed;
+        } else if (typeof parsed === 'string') {
+          urls = parsed.split(',');
         }
-      } catch(e) {}
-
-      const firstUrl = urls.split(',')[0].trim();
-      
-      if (firstUrl) {
-        // Strip potential bracket or quote leftovers if it was weirdly stringified
-        const cleanUrl = firstUrl.replace(/^\[?"?|"?\]?$/g, '');
-        window.open(cleanUrl, '_blank');
-      } else {
+      } catch(e) { urls = String(photosStr).split(','); }
+      urls = urls.map(url => String(url).trim().replace(/^\[?"?|"?\]?$/g, '')).filter(Boolean);
+      if (!urls.length) {
         alert('No garage photo available for ' + name);
+        return;
       }
+      document.getElementById('garageGallery')?.remove();
+      const overlay = document.createElement('div');
+      overlay.id = 'garageGallery';
+      overlay.className = 'garage-gallery-overlay';
+      overlay.innerHTML = `<section class="garage-gallery" role="dialog" aria-modal="true" aria-labelledby="garageGalleryTitle"><header><div><h2 id="garageGalleryTitle">${String(name).replace(/[&<>"']/g,'')}</h2><p>${urls.length} garage photo${urls.length===1?'':'s'} on file</p></div><button type="button" class="btn-action" aria-label="Close garage photos">×</button></header><div class="garage-gallery-grid">${urls.map((url,index)=>`<figure><a href="${url}" target="_blank" rel="noopener"><img src="${url}" alt="${String(name).replace(/[&<>"']/g,'')} garage photo ${index+1}"></a><figcaption>Garage photo ${index+1} · Open full size</figcaption></figure>`).join('')}</div></section>`;
+      document.body.appendChild(overlay);
+      const close=()=>overlay.remove(); overlay.querySelector('button').onclick=close; overlay.onclick=e=>{if(e.target===overlay)close()};
     }
 
 

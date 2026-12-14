@@ -14,7 +14,8 @@
       ['Cancel - Customer requested cancellation', 'Customer requested cancellation'],
       ['Cancel - Order taken by competitor', 'Order taken by competitor'],
       ['Cancel - Rate too high', 'Rate too high'],
-      ['Cancel - Order delayed', 'Order delayed']
+      ['Cancel - Order delayed', 'Order delayed'],
+      ['Cancel - Customer not responding', 'Customer not responding']
     ]}
   ];
   const PAYMENT_OPTIONS = [
