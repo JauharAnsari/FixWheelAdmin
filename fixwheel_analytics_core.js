@@ -13,11 +13,32 @@
   }
 
   function isTestBooking(booking) {
-    const status = statusText(booking);
+    const searchable = [
+      statusText(booking),
+      booking?.customerName,
+      booking?.customer_name,
+      booking?.source,
+      booking?.bookingRef,
+      booking?.order_ref,
+      booking?.Remarks
+    ].filter(Boolean).join(' ').toLowerCase();
     return booking?.is_test_order === true
       || booking?.is_test_order === 'true'
-      || status.includes('test order')
-      || status.includes('sandbox');
+      || /\btest\b|\bsandbox\b/.test(searchable);
+  }
+
+  function isDuplicateBooking(booking) {
+    const searchable = [
+      statusText(booking),
+      booking?.cancellation_reason,
+      booking?.cancel_reason,
+      booking?.Remarks
+    ].filter(Boolean).join(' ').toLowerCase();
+    return /\bduplicate\b|\bdublicate\b/.test(searchable);
+  }
+
+  function isProductionBooking(booking) {
+    return !isTestBooking(booking) && !isDuplicateBooking(booking);
   }
 
   function isCompletedBooking(booking) {
@@ -43,6 +64,8 @@
   return Object.freeze({
     statusText,
     isTestBooking,
+    isDuplicateBooking,
+    isProductionBooking,
     isCompletedBooking,
     getCompletionTimestamp,
     getRevenueAmount

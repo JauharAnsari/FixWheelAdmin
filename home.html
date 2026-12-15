@@ -23,10 +23,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
   
   <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js?v=2056"></script>
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="sidebar.css">
-  <script src="auth_guard.js?v=2045"></script>
-  <script src="sidebar.js?v=2033"></script>
+  <script src="auth_guard.js?v=2056"></script>
+  <script src="sidebar.js?v=2056"></script>
 
   <style>
     *,
@@ -1550,9 +1552,7 @@
     </main>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script src="fixwheel_analytics_core.js?v=2036"></script>
+  <script src="fixwheel_analytics_core.js?v=2048"></script>
   <script>
     // Theme logic
     const savedTheme = localStorage.getItem('theme') || 'dark';
@@ -1575,7 +1575,7 @@
     const gridColor = isDark ? '#2a2a2a' : '#e5e7eb';
 
     // Supabase Integration
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
 
     let orderStatusData = { completed: 0, pending: 0, canceled: 0, total: 0 };
     let showPercentages = false;
@@ -1652,8 +1652,10 @@
       const currentMonth = today.getMonth();
       const currentYear = today.getFullYear();
 
-      // Filter out explicit test orders for production counts
-      const productionBookings = (bookings || []).filter(b => !FixWheelAnalytics.isTestBooking(b));
+      // Every dashboard count uses the same production-order rule as Today Orders
+      // and Revenue Analytics: test and duplicate rows stay operationally visible,
+      // but never inflate production reporting.
+      const productionBookings = (bookings || []).filter(FixWheelAnalytics.isProductionBooking);
 
       let totalOrders = productionBookings.length;
 
@@ -1690,12 +1692,6 @@
         if (isNaN(d.getTime())) return '';
         return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
       };
-      // Keep dashboard production counts aligned with Today Orders. Duplicate
-      // bookings remain visible in operational data, but are excluded from
-      // production totals and today's order count.
-      const isDuplicateBooking = (booking) => /\bduplicate\b|\bdublicate\b/.test(
-        `${booking.order_status || ''} ${booking.status || ''} ${booking.cancellation_reason || ''} ${booking.cancel_reason || ''}`.toLowerCase()
-      );
       const todayISO = getISTISO(new Date());
 
       const getStatusEventRaw = (booking, type) => {
@@ -1787,7 +1783,7 @@
 
         if (isDisputed) openDisputesCount++;
 
-        if (isCreatedToday && !isDuplicateBooking(b)) {
+        if (isCreatedToday) {
           todayTotalOrdersCount++;
           const phone = (b.phone || b.customerName || '').trim();
           if (phone && customerPhoneCounts[phone] === 1) todayNewCustomersCount++;

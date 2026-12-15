@@ -25,7 +25,7 @@
   <script src="sidebar.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
-  <script src="fixwheel_analytics_core.js?v=2036"></script>
+  <script src="fixwheel_analytics_core.js?v=2048"></script>
   <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 
   <style>
@@ -944,7 +944,7 @@
     updateThemeIcon();
 
     // Supabase Client
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
 
     let rawBookings = [];
     let rawCompletedBookings = [];
@@ -1003,7 +1003,9 @@
       }
 
       // Keep one clean source list, then derive completed revenue transactions from it.
-      rawBookings = (bookings || []).filter(b => !FixWheelAnalytics.isTestBooking(b));
+      // Keep "Orders Received" identical to Dashboard and Today Orders by
+      // excluding both test rows and customer-created duplicates.
+      rawBookings = (bookings || []).filter(FixWheelAnalytics.isProductionBooking);
 
       rawCompletedBookings = rawBookings.filter(b => FixWheelAnalytics.isCompletedBooking(b));
 

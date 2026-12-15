@@ -111,7 +111,7 @@
   </div>
 
   <script>
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
     const PAGE_SIZE = 1000;
     const $ = id => document.getElementById(id);
     let cancelledOrders = [];

@@ -8,8 +8,9 @@ const sidebar = fs.readFileSync('sidebar.js', 'utf8');
 const guard = fs.readFileSync('secure_route_guard.js', 'utf8');
 
 assert(
-  login.includes("isSupportPortal && String(profile.role || '').toLowerCase() !== 'support'"),
-  'The Support login must reject every non-support role.'
+  login.includes("profile.role === 'support' ? 'customer_support.html'") &&
+  !login.includes("isSupportPortal && String(profile.role || '').toLowerCase() !== 'support'"),
+  'The canonical staff login must route support by its verified profile role.'
 );
 assert(
   !login.includes("['support', 'admin'].includes") && !login.includes("['admin', 'support'].includes"),
@@ -36,9 +37,8 @@ assert(
 );
 assert(
   login.includes("emailVal = 'support@fixwheel.app'") &&
-  login.includes("placeholder = 'support@fixwheel.app'") &&
-  !login.includes('support@fixwheel.com'),
-  'The Customer Support login identity must use support@fixwheel.app.'
+  login.includes("emailVal.toLowerCase() === 'support@fixwheel.com'"),
+  'The Customer Support login must use the current account while accepting the legacy ID.'
 );
 assert(
   !support.includes('Support system health') &&

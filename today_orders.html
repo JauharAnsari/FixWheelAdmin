@@ -22,6 +22,7 @@
   <script src="sidebar.js?v=2047"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js?v=2042"></script>
+  <script src="fixwheel_analytics_core.js?v=2048"></script>
   <script src="cancellation_dialog.js?v=2043"></script>
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -86,7 +87,7 @@
   </div>
 
   <script>
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const db = createFixWheelSupabaseClient();
     const IST = 'Asia/Kolkata';
     let todayOrders = [];
     let activeMechanics = [];
@@ -123,8 +124,8 @@
       if (!date) return 'Not recorded';
       return new Intl.DateTimeFormat('en-IN',{timeZone:IST,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(date);
     };
-    const isTest = order => normalize(`${order.order_status || ''} ${order.status || ''} ${order.customerName || ''} ${order.source || ''}`).includes('test');
-    const isDuplicateOrder = order => /\bduplicate\b|\bdublicate\b/.test(normalize(`${order.order_status || ''} ${order.status || ''} ${order.cancellation_reason || ''} ${order.cancel_reason || ''}`));
+    const isTest = order => FixWheelAnalytics.isTestBooking(order);
+    const isDuplicateOrder = order => FixWheelAnalytics.isDuplicateBooking(order);
     const hasMechanic = order => {
       const mechanic = normalize(order['Assign Mechanic'] || order.mechanic || order.partner_name);
       return Boolean(mechanic && !['unassigned','not assigned','pending'].includes(mechanic));

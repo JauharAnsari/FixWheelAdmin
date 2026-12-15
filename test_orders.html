@@ -119,7 +119,7 @@
         }
       });
 
-      const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      const supabaseClient = createFixWheelSupabaseClient();
       
       async function loadTestOrders() {
         let bookings;

@@ -2,6 +2,9 @@
  * FixWheel Admin Dashboard — Global Auth Guard & Access Control
  */
 (function() {
+  if (typeof window.createFixWheelSupabaseClient === 'function') {
+    window.createFixWheelSupabaseClient();
+  }
   function getCleanPath() {
     const raw = window.location.pathname.split('/').pop() || 'index.html';
     return raw.split('?')[0].split('#')[0].toLowerCase();
@@ -22,7 +25,7 @@
   window.fixwheelLogout = async function() {
     try {
       if (window.supabaseClient && window.supabaseClient.auth) {
-        await window.supabaseClient.auth.signOut();
+        await window.supabaseClient.auth.signOut({ scope: 'local' });
       }
     } catch(e) {
       console.error('Logout error:', e);
@@ -31,10 +34,9 @@
     localStorage.removeItem('fixwheel_admin_logged_in');
     sessionStorage.removeItem('fixwheel_admin_session_v2');
     localStorage.removeItem('fixwheel_admin_session_v2');
-    const wasSupport = getStaffRole() === 'support' || ['customer_support.html', 'support_records.html'].includes(getCleanPath());
     localStorage.removeItem('fixwheel_staff_role');
     localStorage.removeItem('fixwheel_staff_user');
-    window.location.replace(wasSupport ? 'login.html?portal=support' : 'login.html');
+    window.location.replace('login.html');
   };
 
   const currentPath = getCleanPath();
@@ -72,8 +74,7 @@
 
   // On Dashboard pages: if unauthenticated, redirect to login.html
   if (!isAuth) {
-    const supportEntry = ['customer_support.html', 'support_records.html'].includes(currentPath) || new URLSearchParams(location.search).get('support') === '1';
-    window.location.replace(supportEntry ? 'login.html?portal=support' : 'login.html');
+    window.location.replace('login.html');
     return;
   }
   startSecureVerification();

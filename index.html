@@ -2454,7 +2454,7 @@
   <script src="cancellation_dialog.js?v=2043"></script>
   <script>
     // Initialize Supabase
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
 
     // Live clock
     const clock = document.getElementById('clock');

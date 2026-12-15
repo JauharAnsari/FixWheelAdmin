@@ -553,7 +553,7 @@
 
   <script>
     // Initialize Supabase Client
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
 
     let queries = [];
     let currentQueryId = null;

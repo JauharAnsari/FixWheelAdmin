@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
+  <script src="config.js?v=2055"></script>
   <script src="auth_guard.js?v=2046"></script>
   <style>
     *, *::before, *::after {
@@ -580,16 +580,17 @@
   </div>
 
   <script>
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = typeof window.createFixWheelSupabaseClient === 'function'
+      ? window.createFixWheelSupabaseClient()
+      : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        });
     const loginParams = new URLSearchParams(location.search);
-    const isSupportPortal = loginParams.get('portal') === 'support';
     const isPortalPreview = loginParams.get('preview') === '1';
-    if (isSupportPortal) {
-      document.title = 'FixWheel — Customer Support Login';
-      document.getElementById('portal-subtitle').textContent = 'Customer Support Executive Portal';
-      document.getElementById('username').placeholder = 'support@fixwheel.app';
-      document.getElementById('login-footer').textContent = 'FixWheel Customer Support — Secure Access Only';
-    }
+    if (location.search && !isPortalPreview) history.replaceState(null, '', 'login.html');
+    document.title = 'FixWheel — Staff Login';
+    document.getElementById('portal-subtitle').textContent = 'Secure Staff Portal';
+    document.getElementById('login-footer').textContent = 'FixWheel Staff — Secure Access Only';
 
     // Theme switching logic
     const themeToggleBtn = document.getElementById('theme-toggle');
@@ -672,6 +673,11 @@
           emailVal = `${lower}@fixwheel.com`;
         }
       }
+      // Keep the earlier Support ID working after the account moved to the
+      // fixwheel.app domain. Both forms authenticate the same verified user.
+      if (emailVal.toLowerCase() === 'support@fixwheel.com') {
+        emailVal = 'support@fixwheel.app';
+      }
 
       // Loading state
       submitBtn.disabled = true;
@@ -696,13 +702,8 @@
           .maybeSingle();
 
         if (pError || !profile || profile.is_active === false) {
-          await supabaseClient.auth.signOut();
+          await supabaseClient.auth.signOut({ scope: 'local' });
           throw new Error('Account inactive or profile not found. Access denied.');
-        }
-
-        if (isSupportPortal && String(profile.role || '').toLowerCase() !== 'support') {
-          await supabaseClient.auth.signOut();
-          throw new Error('Customer Support access is required for this account. Ask an admin to update Access.');
         }
 
         // Auth & Role Success
@@ -718,7 +719,7 @@
         localStorage.setItem('fixwheel_staff_role', profile.role);
         localStorage.setItem('fixwheel_staff_user', JSON.stringify(profile));
 
-        const targetPage = isSupportPortal ? 'customer_support.html' : profile.role === 'support' ? 'customer_support.html' : profile.role === 'employee' ? 'index.html' : 'home.html';
+        const targetPage = profile.role === 'support' ? 'customer_support.html' : profile.role === 'employee' ? 'index.html' : 'home.html';
 
         setTimeout(() => {
           loginCard.classList.add('success-exit');
@@ -740,28 +741,9 @@
       }
     });
 
-    function isFixWheelAuthenticated() {
-      return sessionStorage.getItem('fixwheel_admin_logged_in') === 'true' ||
-             localStorage.getItem('fixwheel_admin_logged_in') === 'true' ||
-             sessionStorage.getItem('fixwheel_admin_session_v2') === 'true' ||
-             localStorage.getItem('fixwheel_admin_session_v2') === 'true';
-    }
-
-    if (isFixWheelAuthenticated() && !isPortalPreview) {
-      const currentRole = localStorage.getItem('fixwheel_staff_role');
-      if (isSupportPortal && currentRole === 'support') {
-        window.location.replace('customer_support.html');
-      } else if (isSupportPortal) {
-        // The secure route guard resolves any existing non-support session.
-        // Do not route an admin account into the Customer Support workspace.
-      } else if (currentRole === 'support') {
-        window.location.replace('customer_support.html');
-      } else if (currentRole === 'employee') {
-        window.location.replace('index.html');
-      } else {
-        window.location.replace('home.html');
-      }
-    }
+    // Existing sessions are redirected only by secure_route_guard.js after it
+    // verifies the live Supabase user and staff profile. Cached role flags are
+    // never trusted to choose a workspace.
   </script>
 </body>
 </html>

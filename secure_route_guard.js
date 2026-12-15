@@ -27,7 +27,11 @@
     while (Date.now() < deadline) {
       if (window.supabaseClient?.auth) return window.supabaseClient;
       if (window.supabase?.createClient && typeof SUPABASE_URL !== 'undefined' && typeof SUPABASE_ANON_KEY !== 'undefined') {
-        window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        window.supabaseClient = typeof window.createFixWheelSupabaseClient === 'function'
+          ? window.createFixWheelSupabaseClient()
+          : window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+              auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+            });
         return window.supabaseClient;
       }
       await new Promise(resolve => setTimeout(resolve, 40));
@@ -83,18 +87,19 @@
         return;
       }
 
-      document.querySelector('.sidebar')?.remove();
-      if (typeof window.renderSidebar === 'function' && window.__fixwheelSidebarActiveKey) {
-        window.renderSidebar(window.__fixwheelSidebarActiveKey);
-      }
+      // Rebuild navigation only after the live profile is verified. This keeps
+      // the role boundary strict while guaranteeing the admin sidebar returns.
+      const activeKey = window.__fixwheelSidebarActiveKey;
+      const currentSidebar = document.querySelector('.sidebar');
+      if (currentSidebar && currentSidebar.dataset.role !== role) currentSidebar.remove();
+      if (typeof window.renderSidebar === 'function' && activeKey) window.renderSidebar(activeKey);
       document.dispatchEvent(new CustomEvent('fixwheel:role-verified', { detail: { role, profile } }));
       reveal();
     } catch (error) {
       console.error('[SecureRouteGuard]', error);
-      try { await window.supabaseClient?.auth?.signOut(); } catch (_) {}
+      try { await window.supabaseClient?.auth?.signOut({ scope: 'local' }); } catch (_) {}
       clearCachedAccess();
-      const supportEntry = supportPages.has(cleanPath()) || new URLSearchParams(location.search).get('support') === '1';
-      redirect(supportEntry ? 'login.html?portal=support' : 'login.html');
+      redirect('login.html');
     }
   }
 

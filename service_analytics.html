@@ -476,7 +476,7 @@
   </div>
 
   <script>
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
     const PAGE_SIZE = 1000;
     const IST_DATE_FORMATTER = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Kolkata',

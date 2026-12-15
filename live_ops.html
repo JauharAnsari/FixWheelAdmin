@@ -518,7 +518,7 @@
     updateThemeIcon();
 
     // Supabase Initialization
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
 
     let mapInstance = null;
     let mapMarkers = [];

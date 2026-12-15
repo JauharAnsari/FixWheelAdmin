@@ -23,5 +23,9 @@ assert.equal(
 assert.equal(analytics.isCompletedBooking({ order_status: 'pending', status: 'Completed' }), true, 'Both status fields must be considered');
 assert.equal(analytics.getRevenueAmount({ Final_Amount: 0, price: 399 }), 399, 'Price remains the fallback when final amount is absent');
 assert.equal(analytics.isTestBooking({ order_status: 'Test Order' }), true, 'Test orders must stay outside production revenue');
+assert.equal(analytics.isTestBooking({ customerName: 'TEST' }), true, 'Test customers must stay outside every production counter');
+assert.equal(analytics.isDuplicateBooking({ order_status: 'Duplicate order' }), true, 'Duplicate orders must stay outside production reporting');
+assert.equal(analytics.isProductionBooking({ customerName: 'Real customer', order_status: 'Pending' }), true, 'Real orders must remain in production reporting');
+assert.equal(analytics.isProductionBooking({ customerName: 'TEST', order_status: 'Pending' }), false, 'Test rows must be excluded by the shared production rule');
 
 console.log('Revenue consistency regression checks passed.');

@@ -544,7 +544,7 @@
     updateThemeIcon();
 
     // Supabase Client
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = createFixWheelSupabaseClient();
 
     // Canonical NCR Public Site Localities per city
     const PUBLIC_LOCALITIES = [

@@ -1,6 +1,29 @@
 const SUPABASE_URL = "https://grvbunnfnqeyfafcaaaf.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdydmJ1bm5mbnFleWZhZmNhYWFmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzNjkyMzgsImV4cCI6MjA5MDk0NTIzOH0.c2Yb3KV-WnAmwiEPVe8Rt6QwlEaw7pZLMBDgXz3iJlQ";
 
+// Share one persistent Auth client on every dashboard screen. Competing Auth
+// clients can race refresh-token rotation and make a valid session appear to
+// expire. Supabase then refreshes this session automatically in localStorage.
+function createFixWheelSupabaseClient() {
+  if (window.supabaseClient?.auth) return window.supabaseClient;
+  if (!window.supabase?.createClient) throw new Error('Authentication service did not load.');
+  window.supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true,
+      storage: window.localStorage
+    }
+  });
+  // The JavaScript client defaults signOut() to global. Dashboard code should
+  // never revoke sessions on a colleague's other browser/device by accident.
+  const nativeSignOut = window.supabaseClient.auth.signOut.bind(window.supabaseClient.auth);
+  window.supabaseClient.auth.signOut = options => nativeSignOut(options || { scope: 'local' });
+  return window.supabaseClient;
+}
+
+window.createFixWheelSupabaseClient = createFixWheelSupabaseClient;
+
 // Supabase/PostgREST limits one response to 1,000 rows by default. Always page
 // through Booking so older orders remain visible as the table keeps growing.
 async function fetchAllBookingRows(client, options = {}) {
