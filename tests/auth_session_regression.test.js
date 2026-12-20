@@ -23,11 +23,11 @@ assert(login.includes("profile.role === 'employee' ? 'index.html'"), 'Employees 
 assert(login.includes('config.js?v=2055'), 'The login must cache-bust auth configuration changes.');
 assert(login.includes("typeof window.createFixWheelSupabaseClient === 'function'"), 'Login must tolerate a stale cached config during rollout.');
 assert(login.includes("emailVal.toLowerCase() === 'support@fixwheel.com'") && login.includes("emailVal = 'support@fixwheel.app'"), 'Both legacy and current Support IDs must reach the verified account.');
-assert(home.indexOf('@supabase/supabase-js@2') < home.indexOf('auth_guard.js?v=2056'), 'Admin home must load Supabase before its auth guard.');
-assert(home.indexOf('config.js?v=2056') < home.indexOf('auth_guard.js?v=2056'), 'Admin home must load fresh auth configuration before its guard.');
+assert(home.indexOf('@supabase/supabase-js@2') < home.indexOf('auth_guard.js?v=2062'), 'Admin home must load Supabase before its auth guard.');
+assert(home.indexOf('config.js?v=2056') < home.indexOf('auth_guard.js?v=2062'), 'Admin home must load fresh auth configuration before its guard.');
 assert(home.includes('sidebar.js?v=2056'), 'Admin home must cache-bust the repaired sidebar lifecycle.');
 assert(sidebar.includes('data-role="${role}"'), 'Rendered navigation must record its verified role.');
 assert(secureGuard.includes('currentSidebar.dataset.role !== role'), 'The guard must rebuild navigation only when its role is stale.');
-assert(support.includes('config.js?v=2056') && support.includes('auth_guard.js?v=2056') && support.includes('sidebar.js?v=2056'), 'Support must load the repaired authentication and navigation assets.');
+assert(support.includes('config.js?v=2056') && support.includes('auth_guard.js?v=2062') && support.includes('sidebar.js?v=2056'), 'Support must load the repaired authentication and navigation assets.');
 
 console.log('Authentication session regression checks passed: 20/20');

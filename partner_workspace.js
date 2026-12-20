@@ -5,6 +5,24 @@
   const partnerName = partner => String(partner?.garageName || partner?.ownerName || partner?.partnerRef || 'Partner').trim();
   const partnerStatus = partner => String(partner?.partner_status || partner?.status || 'Pending- OnBoarding').trim();
 
+  function partnerType(partner) {
+    const explicit = String(partner?.partner_type || partner?.partnerType || partner?.type || '').trim();
+    if (explicit) return /independent|individual|mechanic/i.test(explicit) ? 'Independent Partner' : 'Garage Partner';
+    const garagePhotos = parsePartnerPhotos(partner?.garagePhotos);
+    return partner?.garageName || garagePhotos.length ? 'Garage Partner' : 'Independent Partner';
+  }
+
+  function parsePartnerPhotos(value) {
+    if (!value) return [];
+    if (Array.isArray(value)) return value.map(item => String(item || '').trim()).filter(Boolean);
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.map(item => String(item || '').trim()).filter(Boolean);
+      if (typeof parsed === 'string') return parsed.split(',').map(item => item.trim()).filter(Boolean);
+    } catch (_) {}
+    return String(value).split(',').map(item => item.trim().replace(/^\[?"?|"?\]?$/g, '')).filter(Boolean);
+  }
+
   function canonicalPartnerCity(value) {
     const city = normalize(value).replace(/[,.]/g, ' ').replace(/\s+/g, ' ');
     if (/bangalore|bengaluru/.test(city)) return 'Bengaluru';
@@ -112,4 +130,6 @@
   window.exportCurrentPartnerHistory = () => { const item=window.currentPartnerHistory;if(item)exportPartnerHistory(item.partner,item.orders); };
   window.closePartnerHistory = closePartnerHistory;
   window.canonicalPartnerCity = canonicalPartnerCity;
+  window.partnerType = partnerType;
+  window.parsePartnerPhotos = parsePartnerPhotos;
 })();

@@ -4,6 +4,8 @@
  * only source of truth for role and account status.
  */
 (function () {
+  const verificationCacheKey = 'fixwheel_verified_staff_v1';
+  const verificationCacheMs = 2 * 60 * 1000;
   const cleanPath = () => (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   const supportOnlyPages = new Set(['customer_support.html', 'support_records.html']);
   const supportPages = new Set([...supportOnlyPages, 'index.html', 'today_orders.html', 'cancelled_orders.html']);
@@ -21,6 +23,25 @@
   };
 
   const redirect = target => location.replace(target);
+
+  const readVerifiedCache = userId => {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(verificationCacheKey) || 'null');
+      if (!cached || cached.user_id !== userId || Date.now() - Number(cached.verified_at || 0) > verificationCacheMs) return null;
+      const role = String(cached.profile?.role || '').trim().toLowerCase();
+      return cached.profile?.is_active && ['admin', 'employee', 'support'].includes(role) ? cached.profile : null;
+    } catch (_) { return null; }
+  };
+
+  const cacheVerifiedProfile = (userId, profile) => sessionStorage.setItem(verificationCacheKey, JSON.stringify({
+    user_id: userId, verified_at: Date.now(), profile
+  }));
+
+  function finishVerification(profile) {
+    window.__resolveFixwheelStaffReady?.(profile);
+    window.__resolveFixwheelStaffReady = null;
+    window.__rejectFixwheelStaffReady = null;
+  }
 
   async function waitForClient() {
     const deadline = Date.now() + 8000;
@@ -43,18 +64,28 @@
     const path = cleanPath();
     try {
       const db = await waitForClient();
-      const { data: { user }, error: userError } = await db.auth.getUser();
+      // This is a local session read. The active staff profile is refreshed
+      // from Supabase after the short tab-local cache expires.
+      const { data: { session }, error: userError } = await db.auth.getSession();
+      const user = session?.user;
       if (userError || !user) throw new Error('Your secure session has expired.');
 
-      const { data: profile, error: profileError } = await db
-        .from('staff_profiles')
-        .select('id,email,full_name,role,is_active')
-        .eq('id', user.id)
-        .single();
+      let profile = readVerifiedCache(user.id);
+      let profileError = null;
+      if (!profile) {
+        const result = await db
+          .from('staff_profiles')
+          .select('id,email,full_name,role,is_active')
+          .eq('id', user.id)
+          .single();
+        profile = result.data;
+        profileError = result.error;
+      }
       const role = String(profile?.role || '').trim().toLowerCase();
       if (profileError || !profile?.is_active || !['admin', 'employee', 'support'].includes(role)) {
         throw new Error('This staff account is not authorized.');
       }
+      cacheVerifiedProfile(user.id, profile);
 
       window.FIXWHEEL_VERIFIED_ROLE = role;
       window.FIXWHEEL_CURRENT_ROLE = role;
@@ -95,10 +126,14 @@
       if (typeof window.renderSidebar === 'function' && activeKey) window.renderSidebar(activeKey);
       document.dispatchEvent(new CustomEvent('fixwheel:role-verified', { detail: { role, profile } }));
       reveal();
+      finishVerification(profile);
+      return profile;
     } catch (error) {
       console.error('[SecureRouteGuard]', error);
       try { await window.supabaseClient?.auth?.signOut({ scope: 'local' }); } catch (_) {}
       clearCachedAccess();
+      sessionStorage.removeItem(verificationCacheKey);
+      window.__rejectFixwheelStaffReady?.(error);
       redirect('login.html');
     }
   }

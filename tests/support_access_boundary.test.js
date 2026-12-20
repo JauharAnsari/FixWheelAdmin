@@ -31,9 +31,9 @@ assert(
   'The sidebar must fail closed until a valid role is available.'
 );
 assert(
-  support.includes("String(profile.role||'').toLowerCase()!=='support'") &&
+  guard.includes("supportOnlyPages.has(path) && role !== 'support'") &&
   records.includes("String(profile.role||'').toLowerCase()!=='support'"),
-  'Both support screens must independently verify the exact support role.'
+  'The shared authoritative guard and support records screen must verify the exact support role.'
 );
 assert(
   login.includes("emailVal = 'support@fixwheel.app'") &&

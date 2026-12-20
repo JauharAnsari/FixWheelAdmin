@@ -2,6 +2,14 @@
  * FixWheel Admin Dashboard — Global Auth Guard & Access Control
  */
 (function() {
+  // Protected pages await this one shared verification instead of starting
+  // another Supabase user/profile request of their own.
+  if (!window.fixwheelStaffReady) {
+    window.fixwheelStaffReady = new Promise((resolve, reject) => {
+      window.__resolveFixwheelStaffReady = resolve;
+      window.__rejectFixwheelStaffReady = reject;
+    });
+  }
   if (typeof window.createFixWheelSupabaseClient === 'function') {
     window.createFixWheelSupabaseClient();
   }
@@ -21,6 +29,13 @@
     return (window.FIXWHEEL_VERIFIED_ROLE || localStorage.getItem('fixwheel_staff_role') || '').trim().toLowerCase();
   }
   window.getStaffRole = getStaffRole;
+
+  function hasRecentVerifiedProfile() {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem('fixwheel_verified_staff_v1') || 'null');
+      return !!cached?.profile?.is_active && Date.now() - Number(cached.verified_at || 0) < 2 * 60 * 1000;
+    } catch (_) { return false; }
+  }
 
   window.fixwheelLogout = async function() {
     try {
@@ -48,16 +63,26 @@
   window.FIXWHEEL_CURRENT_ROLE = '';
 
   function startSecureVerification() {
-    document.documentElement.classList.add('fw-auth-verifying');
+    // A recently verified tab can keep rendering while the route guard checks
+    // the local session. First entry still receives a clear loading state.
+    if (!hasRecentVerifiedProfile()) document.documentElement.classList.add('fw-auth-verifying');
     if (!document.getElementById('fixwheel-auth-cloak')) {
       const style = document.createElement('style');
       style.id = 'fixwheel-auth-cloak';
-      style.textContent = 'html.fw-auth-verifying body{visibility:hidden!important}';
+      style.textContent = `
+        html.fw-auth-verifying body{visibility:hidden!important}
+        html.fw-auth-verifying::before{
+          content:'FIXWHEEL  ·  VERIFYING SECURE ACCESS';position:fixed;inset:0;
+          z-index:2147483647;display:grid;place-items:center;visibility:visible;
+          background:#0b0b0c;color:#a8b0bd;font:600 13px/1.4 ui-monospace,monospace;
+          letter-spacing:.12em
+        }
+      `;
       document.head.appendChild(style);
     }
     if (!document.querySelector('script[data-fixwheel-secure-guard]')) {
       const script = document.createElement('script');
-      script.src = 'secure_route_guard.js?v=2046';
+      script.src = 'secure_route_guard.js?v=2062';
       script.dataset.fixwheelSecureGuard = 'true';
       document.head.appendChild(script);
     }

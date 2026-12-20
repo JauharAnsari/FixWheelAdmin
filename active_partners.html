@@ -24,9 +24,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="theme.css?v=2027">
   <link rel="stylesheet" href="sidebar.css?v=2027">
-  <link rel="stylesheet" href="partner_workspace.css?v=2038">
-  <script src="auth_guard.js?v=2045"></script>
-  <script src="sidebar.js?v=2027"></script>
+  <link rel="stylesheet" href="partner_workspace.css?v=2058">
+  <script src="auth_guard.js?v=2062"></script>
+  <script src="sidebar.js?v=2058"></script>
   <script defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyAEQRGnTAghj_yh4h9VVGHCDH7IdRZOvDE"></script>
   <style>
     *, *::before, *::after {
@@ -977,6 +977,16 @@
       <span class="fw-stat-sub">Currently active & working</span>
     </div>
 
+    <a class="fw-stat-card partner-queue-card" href="partner_defaulters.html?v=2060" aria-label="Open partner defaulters">
+      <div class="fw-stat-header"><span class="fw-stat-label">Defaulters</span><div class="fw-stat-icon risk-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.4 2.2 18a2 2 0 0 0 1.8 3h16a2 2 0 0 0 1.8-3L13.7 3.4a2 2 0 0 0-3.4 0z"/></svg></div></div>
+      <div id="stat-defaulter-count" class="fw-stat-value" style="color:#fbbf24">0</div><span class="fw-stat-sub">Risk, recovery and review</span>
+    </a>
+
+    <a class="fw-stat-card partner-queue-card" href="partner_disputes.html?v=2060" aria-label="Open online work disputes">
+      <div class="fw-stat-header"><span class="fw-stat-label">Online disputes</span><div class="fw-stat-icon dispute-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 7h8"/><path d="M8 11h5"/><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/></svg></div></div>
+      <div id="stat-dispute-count" class="fw-stat-value red">0</div><span class="fw-stat-sub">Online work cases under review</span>
+    </a>
+
     <div class="fw-stat-card" onclick="openActivePartnerMap()">
       <div class="fw-stat-header">
         <span class="fw-stat-label">Partner Map</span>
@@ -1010,6 +1020,7 @@
           <thead>
             <tr>
               <th>Partner</th>
+              <th>Partner type</th>
               <th>Contact</th>
               <th>Services & location</th>
               <th>Status</th>
@@ -1112,6 +1123,8 @@
       let totalCount = 0;
       let activeCount = 0;
       let duplicateCount = 0;
+      let defaulterCount = 0;
+      let disputeCount = 0;
       let visibleCount = 0;
       const visiblePartners = [];
 
@@ -1122,6 +1135,8 @@
         const isDuplicate = statusValue === 'Dublicate Partner';
         if (isActive) activeCount++;
         if (isDuplicate) duplicateCount++;
+        if (statusValue === 'Deactivate-Defaulter') defaulterCount++;
+        if (statusValue === 'Deactivate-Dispute of Money') disputeCount++;
         else totalCount++;
 
         const canonicalCity = window.canonicalPartnerCity(p.city);
@@ -1146,10 +1161,12 @@
       });
       partnerTable.innerHTML = visiblePartners.length
         ? visiblePartners.map(createPartnerRow).join('')
-        : '<tr><td colspan="8"><div class="partner-state">No active mechanics match this city and locality. Clear the area search or choose another city.</div></td></tr>';
+        : '<tr><td colspan="9"><div class="partner-state">No active mechanics match this city and locality. Clear the area search or choose another city.</div></td></tr>';
 
       // Update Stats
       document.getElementById('stat-active-count').textContent = activeCount;
+      document.getElementById('stat-defaulter-count').textContent = defaulterCount;
+      document.getElementById('stat-dispute-count').textContent = disputeCount;
       const duplicateCountEl = document.getElementById('stat-duplicate-count');
       if (duplicateCountEl) duplicateCountEl.textContent = duplicateCount;
       const selectedCity = document.getElementById('partner-city-search')?.value;
@@ -1181,13 +1198,15 @@
       return `
         <tr>
           <td><button class="partner-name-button" type="button" onclick="openPartnerHistory('${p.id}')">${p.garageName || 'Unknown'}<span class="partner-subline">${p.partnerRef || 'No reference'} · ${p.ownerName || 'Owner not recorded'}</span></button></td>
+          <td><span class="partner-kind">${window.partnerType(p)}</span></td>
           <td><span class="price">${p.phone || 'N/A'}</span><span class="partner-subline">${p.vehicleType || 'Vehicle type not recorded'}</span></td>
           <td><div class="location-text" style="font-weight:normal;font-size:12px;color:var(--text-2);max-width:300px;">${Array.isArray(p.servicesOffered) ? p.servicesOffered.join(', ') : (p.servicesOffered || 'Services not recorded')}<span class="partner-subline">${window.canonicalPartnerCity(p.city)} · ${p.address || 'Address not recorded'}</span></div></td>
           <td>
-            <select class="status-dropdown badge ${statusClass}" onchange="updatePartnerStatus('${p.id}', this.value)" style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1); padding: 4px 8px; border-radius: 4px; font-family: var(--mono); font-size: 11px; outline: none; cursor: pointer;">
+            <select class="status-dropdown badge ${statusClass}" data-original-status="${currentStatus}" onchange="updatePartnerStatus('${p.id}', this.value, this)" style="background: var(--surface-2); border: 1px solid var(--border); color: var(--text-1); padding: 4px 8px; border-radius: 4px; font-family: var(--mono); font-size: 11px; outline: none; cursor: pointer;">
               <option value="Pending- OnBoarding" ${currentStatus === 'Pending- OnBoarding' ? 'selected' : ''}>Pending- OnBoarding</option>
               <option value="Active - Working with FixWheel" ${currentStatus === 'Active - Working with FixWheel' ? 'selected' : ''}>Active - Working with FixWheel</option>
               <option value="Deactivate-Dispute of Money" ${currentStatus === 'Deactivate-Dispute of Money' ? 'selected' : ''}>Deactivate-Dispute of Money</option>
+              <option value="Deactivate-Defaulter" ${currentStatus === 'Deactivate-Defaulter' ? 'selected' : ''}>Deactivate-Defaulter</option>
               <option value="Deactivate - Other Reasons" ${currentStatus === 'Deactivate - Other Reasons' ? 'selected' : ''}>Deactivate - Other Reasons</option>
               <option value="Dublicate Partner" ${currentStatus === 'Dublicate Partner' ? 'selected' : ''}>Dublicate Partner</option>
             </select>
@@ -1208,7 +1227,101 @@
       `;
     }
 
-    async function updatePartnerStatus(partnerId, newStatus) {
+    let pendingPartnerCase = null;
+
+    function openPartnerCaseSetup(partnerId, newStatus, selectElement) {
+      const partner = (window.allPartners || []).find(item => String(item.id) === String(partnerId));
+      if (!partner) {
+        if (selectElement) selectElement.value = selectElement.dataset.originalStatus || 'Active - Working with FixWheel';
+        return alert('Partner details could not be loaded. Refresh the page and try again.');
+      }
+
+      const isDispute = newStatus === 'Deactivate-Dispute of Money';
+      pendingPartnerCase = {
+        partner,
+        newStatus,
+        selectElement,
+        previousStatus: selectElement?.dataset.originalStatus || partner.partner_status || partner.status || 'Active - Working with FixWheel'
+      };
+
+      document.getElementById('partnerCaseSetupTitle').textContent = isDispute ? 'Create online dispute' : 'Mark partner as defaulter';
+      document.getElementById('partnerCaseSetupIntro').textContent = isDispute
+        ? 'Record the disputed amount, evidence and review owner before pausing this partner from online work.'
+        : 'Record the default reason, amount at risk and recovery plan before removing this partner from active work.';
+      document.getElementById('partnerCasePartner').textContent = partner.garageName || partner.ownerName || 'Unnamed partner';
+      document.getElementById('partnerCaseMeta').textContent = `${partner.partnerRef || 'No reference'} · ${window.partnerType(partner)} · ${window.canonicalPartnerCity(partner.city)}`;
+      document.getElementById('partnerCaseReasonLabel').textContent = isDispute ? 'Dispute reason' : 'Default reason';
+      document.getElementById('partnerCaseAmountLabel').textContent = isDispute ? 'Disputed amount (₹)' : 'Amount at risk (₹)';
+      document.getElementById('partnerCaseNotesLabel').textContent = isDispute ? 'Remarks and resolution trail' : 'Remarks and recovery plan';
+      document.getElementById('partnerCaseReason').value = '';
+      document.getElementById('partnerCaseAmount').value = '';
+      document.getElementById('partnerCaseOwner').value = '';
+      document.getElementById('partnerCaseIncident').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('partnerCaseReview').value = '';
+      document.getElementById('partnerCaseNotes').value = '';
+      document.getElementById('savePartnerCaseSetup').textContent = isDispute ? 'Save dispute' : 'Save defaulter case';
+      document.getElementById('partnerCaseSetupOverlay').classList.add('open');
+      document.getElementById('partnerCaseSetupOverlay').setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+      setTimeout(() => document.getElementById('partnerCaseReason').focus(), 50);
+    }
+
+    function closePartnerCaseSetup(saved = false) {
+      if (!saved && pendingPartnerCase?.selectElement) {
+        pendingPartnerCase.selectElement.value = pendingPartnerCase.previousStatus;
+      }
+      document.getElementById('partnerCaseSetupOverlay').classList.remove('open');
+      document.getElementById('partnerCaseSetupOverlay').setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+      pendingPartnerCase = null;
+    }
+
+    async function savePartnerCaseSetup() {
+      if (!pendingPartnerCase) return;
+      const reason = document.getElementById('partnerCaseReason').value.trim();
+      const notes = document.getElementById('partnerCaseNotes').value.trim();
+      const owner = document.getElementById('partnerCaseOwner').value.trim();
+      const incidentDate = document.getElementById('partnerCaseIncident').value;
+      const reviewDate = document.getElementById('partnerCaseReview').value;
+      const amount = Number(document.getElementById('partnerCaseAmount').value || 0);
+
+      if (!reason || !notes || !owner || !incidentDate || !reviewDate) {
+        return alert('Complete the reason, case owner, incident date, review date and remarks before saving.');
+      }
+      if (amount < 0) return alert('Amount cannot be negative.');
+
+      const isDispute = pendingPartnerCase.newStatus === 'Deactivate-Dispute of Money';
+      const prefix = isDispute ? 'Online Work Dispute' : 'Defaulter Case';
+      const remarks = [
+        `[${prefix}] Active`,
+        `[Reason] ${reason}`,
+        `[Amount] ${amount}`,
+        `[Incident date] ${incidentDate}`,
+        `[Review date] ${reviewDate}`,
+        `[Owner] ${owner}`,
+        `[Notes] ${notes}`
+      ].join('\n');
+
+      const saveButton = document.getElementById('savePartnerCaseSetup');
+      saveButton.disabled = true;
+      saveButton.textContent = 'Saving case…';
+      const { error } = await supabaseClient.from('Partner').update({
+        partner_status: pendingPartnerCase.newStatus,
+        Remarks: remarks
+      }).eq('id', pendingPartnerCase.partner.id);
+      saveButton.disabled = false;
+      saveButton.textContent = isDispute ? 'Save dispute' : 'Save defaulter case';
+
+      if (error) return alert(`Could not save the case: ${error.message}`);
+      closePartnerCaseSetup(true);
+      await fetchPartners();
+    }
+
+    async function updatePartnerStatus(partnerId, newStatus, selectElement) {
+      if (newStatus === 'Deactivate-Defaulter' || newStatus === 'Deactivate-Dispute of Money') {
+        openPartnerCaseSetup(partnerId, newStatus, selectElement);
+        return;
+      }
       const { error } = await supabaseClient
         .from('Partner')
         .update({ partner_status: newStatus })
@@ -1217,6 +1330,9 @@
       if (error) {
         console.error('Error updating partner status:', error);
         alert('Failed to update status.');
+        if (selectElement) selectElement.value = selectElement.dataset.originalStatus || 'Active - Working with FixWheel';
+      } else {
+        await fetchPartners();
       }
     }
 
@@ -1480,6 +1596,45 @@
     }
   </script>
 
+  <style>
+    .partner-case-setup{position:fixed;inset:0;z-index:1700;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.76);opacity:0;visibility:hidden;transition:opacity .18s ease,visibility .18s ease}
+    .partner-case-setup.open{opacity:1;visibility:visible}
+    .partner-case-dialog{width:min(760px,100%);max-height:calc(100vh - 48px);overflow:auto;border:1px solid var(--border-hi);border-radius:16px;background:var(--bg);box-shadow:0 26px 80px rgba(0,0,0,.55)}
+    .partner-case-head{display:flex;justify-content:space-between;gap:20px;padding:22px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
+    .partner-case-head h2{margin:0;font-size:22px}.partner-case-head p{max-width:590px;margin:7px 0 0;color:var(--text-2);font-size:12px;line-height:1.5}
+    .partner-case-profile{padding:16px 24px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+    .partner-case-profile strong{display:block;font-size:16px}.partner-case-profile span{display:block;margin-top:5px;color:var(--text-3);font-size:11px}
+    .partner-case-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;padding:22px 24px}
+    .partner-case-field{display:block;min-width:0;color:var(--text-2);font-size:11px}.partner-case-field.wide{grid-column:1/-1}
+    .partner-case-field span{display:block;margin-bottom:7px}.partner-case-field input,.partner-case-field textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:9px;background:var(--surface-2);color:var(--text-1);padding:11px 12px;font:inherit}
+    .partner-case-field input:focus,.partner-case-field textarea:focus{border-color:#60a5fa;outline:2px solid rgba(96,165,250,.18);outline-offset:1px}.partner-case-field textarea{min-height:110px;resize:vertical}
+    .partner-case-actions{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--border);background:var(--surface)}
+    .partner-case-actions button:disabled{opacity:.55;cursor:wait}
+    @media(max-width:640px){.partner-case-setup{padding:10px}.partner-case-dialog{max-height:calc(100vh - 20px)}.partner-case-fields{grid-template-columns:1fr}.partner-case-field.wide{grid-column:auto}.partner-case-head,.partner-case-profile,.partner-case-fields,.partner-case-actions{padding-left:16px;padding-right:16px}}
+  </style>
+
+  <div class="partner-case-setup" id="partnerCaseSetupOverlay" aria-hidden="true" onclick="if(event.target===this)closePartnerCaseSetup()">
+    <section class="partner-case-dialog" role="dialog" aria-modal="true" aria-labelledby="partnerCaseSetupTitle">
+      <header class="partner-case-head">
+        <div><h2 id="partnerCaseSetupTitle">Create partner case</h2><p id="partnerCaseSetupIntro"></p></div>
+        <button class="close-map-btn" type="button" onclick="closePartnerCaseSetup()" aria-label="Close case form">×</button>
+      </header>
+      <div class="partner-case-profile"><strong id="partnerCasePartner"></strong><span id="partnerCaseMeta"></span></div>
+      <div class="partner-case-fields">
+        <label class="partner-case-field wide"><span id="partnerCaseReasonLabel">Case reason</span><input id="partnerCaseReason" type="text" placeholder="Describe why this case is being created" required></label>
+        <label class="partner-case-field"><span id="partnerCaseAmountLabel">Amount (₹)</span><input id="partnerCaseAmount" type="number" min="0" step="1" value="0"></label>
+        <label class="partner-case-field"><span>Case owner</span><input id="partnerCaseOwner" type="text" placeholder="Team member responsible" required></label>
+        <label class="partner-case-field"><span>Incident date</span><input id="partnerCaseIncident" type="date" required></label>
+        <label class="partner-case-field"><span>Review date</span><input id="partnerCaseReview" type="date" required></label>
+        <label class="partner-case-field wide"><span id="partnerCaseNotesLabel">Remarks</span><textarea id="partnerCaseNotes" placeholder="Evidence, contact attempts, commitment and next action" required></textarea></label>
+      </div>
+      <footer class="partner-case-actions">
+        <button class="btn-secondary" type="button" onclick="closePartnerCaseSetup()">Cancel</button>
+        <button class="btn-primary" id="savePartnerCaseSetup" type="button" onclick="savePartnerCaseSetup()">Save case</button>
+      </footer>
+    </section>
+  </div>
+
   <!-- Map Modal -->
   <div class="map-modal-overlay" id="mapModalOverlay">
     <div class="map-modal">
@@ -1530,7 +1685,7 @@
     </div>
   </div>
 
-  <script src="partner_workspace.js?v=2038"></script>
+  <script src="partner_workspace.js?v=2058"></script>
   <!-- Google Maps JS is loaded in the head -->
   </div>
   <script>
