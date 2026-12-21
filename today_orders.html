@@ -615,13 +615,7 @@
     }
     async function fetchTodayOrders() {
       try {
-        const rows = [];
-        for (let from = 0; ; from += 1000) {
-          const {data,error} = await db.from('Booking').select('*').order('createdAt',{ascending:false}).range(from,from+999);
-          if (error) throw error;
-          rows.push(...(data || []));
-          if (!data || data.length < 1000) break;
-        }
+        const rows = await fetchAllBookingRows(db, { ascending: false });
         const [{data:partners,error:partnerError},{data:outsideRows,error:outsideError}] = await Promise.all([
           db.from('Partner').select('*'),
           db.from('Outside_Order').select('*').order('created_at',{ascending:false})

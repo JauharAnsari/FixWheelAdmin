@@ -30,10 +30,16 @@
   }
   window.getStaffRole = getStaffRole;
 
+  // Keep the already-authorized page visible while the authoritative route
+  // guard refreshes the profile. This is only a paint optimization: the route
+  // guard still revalidates the Supabase session/profile on its shorter cache.
   function hasRecentVerifiedProfile() {
     try {
       const cached = JSON.parse(sessionStorage.getItem('fixwheel_verified_staff_v1') || 'null');
-      return !!cached?.profile?.is_active && Date.now() - Number(cached.verified_at || 0) < 2 * 60 * 1000;
+      const role = String(cached?.profile?.role || '').trim().toLowerCase();
+      return !!cached?.profile?.is_active &&
+        ['admin', 'employee', 'support'].includes(role) &&
+        Date.now() - Number(cached.verified_at || 0) < 10 * 60 * 1000;
     } catch (_) { return false; }
   }
 
@@ -51,6 +57,7 @@
     localStorage.removeItem('fixwheel_admin_session_v2');
     localStorage.removeItem('fixwheel_staff_role');
     localStorage.removeItem('fixwheel_staff_user');
+    sessionStorage.removeItem('fixwheel_booking_rows_cache_v2');
     window.location.replace('login.html');
   };
 
@@ -63,8 +70,9 @@
   window.FIXWHEEL_CURRENT_ROLE = '';
 
   function startSecureVerification() {
-    // A recently verified tab can keep rendering while the route guard checks
-    // the local session. First entry still receives a clear loading state.
+    // A recently verified tab keeps rendering while the route guard checks the
+    // local session. The authoritative cache remains shorter in
+    // secure_route_guard.js, so revoked access is still detected promptly.
     if (!hasRecentVerifiedProfile()) document.documentElement.classList.add('fw-auth-verifying');
     if (!document.getElementById('fixwheel-auth-cloak')) {
       const style = document.createElement('style');

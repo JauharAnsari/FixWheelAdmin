@@ -1611,24 +1611,12 @@
     }
 
     async function fetchAllBookings() {
-      const bookings = [];
-      const pageSize = 1000;
-
-      for (let from = 0; ; from += pageSize) {
-        const { data, error } = await supabaseClient
-          .from('Booking')
-          .select('*')
-          .order('createdAt', { ascending: false })
-          .range(from, from + pageSize - 1);
-
-        if (error) return { data: null, error };
-
-        const page = data || [];
-        bookings.push(...page);
-        if (page.length < pageSize) break;
+      try {
+        const bookings = await fetchAllBookingRows(supabaseClient, { ascending: false });
+        return { data: bookings, error: null };
+      } catch (error) {
+        return { data: null, error };
       }
-
-      return { data: bookings, error: null };
     }
 
     async function fetchDashboardData() {

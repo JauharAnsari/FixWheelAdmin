@@ -30,6 +30,29 @@ async function fetchAllBookingRows(client, options = {}) {
   const pageSize = 1000;
   const ascending = options.ascending === true;
   const select = options.select || '*';
+  const cacheKey = 'fixwheel_booking_rows_cache_v2';
+  const cacheTtlMs = 30 * 1000;
+  const sortRows = source => source.slice().sort((left, right) => {
+    const leftDate = new Date(left.createdAt || left.created_at || 0).getTime();
+    const rightDate = new Date(right.createdAt || right.created_at || 0).getTime();
+    const dateOrder = (leftDate || 0) - (rightDate || 0);
+    const idOrder = String(left.id || '').localeCompare(String(right.id || ''));
+    return (dateOrder || idOrder) * (ascending ? 1 : -1);
+  });
+
+  // Large dashboard pages used to download the entire Booking table again on
+  // every sidebar navigation. Reuse a very short tab-local snapshot so rapid
+  // page switches are immediate, while normal refreshes still see fresh data.
+  if (select === '*' && options.forceRefresh !== true) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(cacheKey) || 'null');
+      if (cached?.savedAt && Array.isArray(cached.rows) && Date.now() - cached.savedAt < cacheTtlMs) {
+        return sortRows(cached.rows);
+      }
+    } catch (_) {
+      sessionStorage.removeItem(cacheKey);
+    }
+  }
   const rows = [];
   let expectedTotal = null;
 
@@ -52,6 +75,15 @@ async function fetchAllBookingRows(client, options = {}) {
 
   if (expectedTotal !== null && rows.length < expectedTotal) {
     throw new Error(`Only ${rows.length} of ${expectedTotal} orders were loaded. Please retry.`);
+  }
+
+  if (select === '*') {
+    try {
+      const serialized = JSON.stringify({ savedAt: Date.now(), rows });
+      // Stay below typical per-origin sessionStorage limits. If the dataset is
+      // larger, correctness wins and the cache is simply skipped.
+      if (serialized.length < 3_500_000) sessionStorage.setItem(cacheKey, serialized);
+    } catch (_) {}
   }
 
   return rows;
@@ -81,6 +113,7 @@ function clearFixWheelStaffSession() {
   localStorage.removeItem('fixwheel_admin_session_v2');
   localStorage.removeItem('fixwheel_staff_role');
   localStorage.removeItem('fixwheel_staff_user');
+  sessionStorage.removeItem('fixwheel_booking_rows_cache_v2');
 }
 
 window.getFixWheelStaffAccessToken = getFixWheelStaffAccessToken;

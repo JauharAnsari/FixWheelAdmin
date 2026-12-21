@@ -285,6 +285,7 @@ function renderSidebar(activeKey) {
       }
 
       initializeMobileNavigation(sidebar, navToggle, backdrop);
+      initializeFastNavigation(sidebar);
     }
 
     prepareResponsiveTables();
@@ -323,6 +324,39 @@ function renderSidebar(activeKey) {
   } else {
     document.addEventListener('DOMContentLoaded', init);
   }
+}
+
+function initializeFastNavigation(sidebar) {
+  if (sidebar.dataset.fastNavigationReady === 'true') return;
+  sidebar.dataset.fastNavigationReady = 'true';
+
+  let prefetchedUrl = '';
+  const prefetch = link => {
+    const href = link?.href;
+    if (!href || href === location.href || href === prefetchedUrl) return;
+    prefetchedUrl = href;
+    const hint = document.createElement('link');
+    hint.rel = 'prefetch';
+    hint.href = href;
+    hint.dataset.fixwheelPrefetch = 'true';
+    document.head.appendChild(hint);
+  };
+
+  sidebar.addEventListener('pointerover', event => prefetch(event.target.closest('a.nav-item')),
+    { passive: true });
+  sidebar.addEventListener('focusin', event => prefetch(event.target.closest('a.nav-item')));
+  sidebar.addEventListener('click', event => {
+    const link = event.target.closest('a.nav-item');
+    if (!link || event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (sidebar.dataset.navigationPending === 'true') {
+      event.preventDefault();
+      return;
+    }
+    sidebar.dataset.navigationPending = 'true';
+    link.setAttribute('aria-current', 'page');
+    link.setAttribute('aria-busy', 'true');
+    document.documentElement.classList.add('fw-navigation-pending');
+  });
 }
 
 function initializeMobileNavigation(sidebar, toggle, backdrop) {
@@ -401,12 +435,22 @@ function prepareResponsiveTables() {
   if (!contentRoot || contentRoot.dataset.tableObserverReady === 'true') return;
   contentRoot.dataset.tableObserverReady = 'true';
 
+  let responsiveScanScheduled = false;
+  const scheduleResponsiveScan = () => {
+    if (responsiveScanScheduled) return;
+    responsiveScanScheduled = true;
+    const run = () => {
+      responsiveScanScheduled = false;
+      wrapTables(contentRoot);
+    };
+    if ('requestIdleCallback' in window) requestIdleCallback(run, { timeout: 250 });
+    else setTimeout(run, 32);
+  };
   const observer = new MutationObserver(mutations => {
-    mutations.forEach(mutation => {
-      mutation.addedNodes.forEach(node => {
-        if (node.nodeType === Node.ELEMENT_NODE) wrapTables(node);
-      });
-    });
+    const hasTableChange = mutations.some(mutation => [...mutation.addedNodes].some(node =>
+      node.nodeType === Node.ELEMENT_NODE && (node.matches?.('table') || node.querySelector?.('table'))
+    ));
+    if (hasTableChange) scheduleResponsiveScan();
   });
   observer.observe(contentRoot, { childList: true, subtree: true });
 }

@@ -16,6 +16,9 @@ const caseCss = read('partner_cases.css');
 
 assert(!/openPartnerHistory\(/.test(pending), 'Pending review does not expose accepted-partner order history.');
 assert(/License image/.test(pending) && /Garage image/.test(pending), 'Pending review shows license and garage evidence.');
+assert(/identityDocs/.test(pending) && /Verification evidence/.test(pending), 'Pending review includes identity documents in the verification evidence gallery.');
+assert(/Aadhaar card/.test(workspace) && /PAN card/.test(workspace) && /Partner selfie/.test(workspace), 'Partner options expose Aadhaar, PAN and selfie document groups.');
+assert(/aadhaarCardPhotos/.test(workspace) && /aadharCardPhotos/.test(workspace) && /panCardPhotos/.test(workspace) && /selfiePhoto/.test(workspace), 'Identity document aliases cover current website field variants.');
 assert(/partnerType\(p\)/.test(pending) && /All partner types/.test(pending), 'Pending review identifies and filters partner type.');
 assert(/Partner type/.test(active) && /partner-kind/.test(active), 'Active Partners shows Garage or Independent partner type.');
 assert(/function partnerType/.test(workspace), 'Partner type is derived consistently in the shared workspace.');
